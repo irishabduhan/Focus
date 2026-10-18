@@ -1,0 +1,18 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Shield shape -->
+    <path
+        android:fillColor="#7C4DFF"
+        android:pathData="M54,22 L30,32 L30,52 C30,68 40,82 54,86 C68,82 78,68 78,52 L78,32 Z" />
+    <!-- Inner shield -->
+    <path
+        android:fillColor="#B388FF"
+        android:pathData="M54,28 L35,36 L35,52 C35,65 43,77 54,80 C65,77 73,65 73,52 L73,36 Z" />
+    <!-- Lock icon -->
+    <path
+        android:fillColor="#1A1B2E"
+        android:pathData="M48,55 L48,50 C48,46.7 50.7,44 54,44 C57.3,44 60,46.7 60,50 L60,55 L62,55 C63.1,55 64,55.9 64,57 L64,67 C64,68.1 63.1,69 62,69 L46,69 C44.9,69 44,68.1 44,67 L44,57 C44,55.9 44.9,55 46,55 Z M51,50 C51,48.3 52.3,47 54,47 C55.7,47 57,48.3 57,50 L57,55 L51,55 Z" />
+</vector>

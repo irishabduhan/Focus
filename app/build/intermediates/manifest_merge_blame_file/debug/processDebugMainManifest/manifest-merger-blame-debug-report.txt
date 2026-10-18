@@ -1,0 +1,257 @@
+1<?xml version="1.0" encoding="utf-8"?>
+2<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+3    package="com.aegis.app"
+4    android:versionCode="1"
+5    android:versionName="1.0.0" >
+6
+7    <uses-sdk
+8        android:minSdkVersion="29"
+9        android:targetSdkVersion="36" />
+10
+11    <!-- Query installed apps - scoped to launchable apps -->
+12    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
+12-->C:\Users\risha\Desktop\Focus\app\src\main\AndroidManifest.xml:6:5-7:53
+12-->C:\Users\risha\Desktop\Focus\app\src\main\AndroidManifest.xml:6:22-74
+13
+14    <!-- Usage stats access for foreground app detection -->
+15    <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" />
+15-->C:\Users\risha\Desktop\Focus\app\src\main\AndroidManifest.xml:10:5-11:47
+15-->C:\Users\risha\Desktop\Focus\app\src\main\AndroidManifest.xml:10:22-75
+16
+17    <!-- Foreground service permission for enforcement -->
+18    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+18-->C:\Users\risha\Desktop\Focus\app\src\main\AndroidManifest.xml:14:5-77
+18-->C:\Users\risha\Desktop\Focus\app\src\main\AndroidManifest.xml:14:22-74
+19    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+19-->C:\Users\risha\Desktop\Focus\app\src\main\AndroidManifest.xml:15:5-89
+19-->C:\Users\risha\Desktop\Focus\app\src\main\AndroidManifest.xml:15:22-86
+20
+21    <!-- Post notifications (Android 13+) -->
+22    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+22-->C:\Users\risha\Desktop\Focus\app\src\main\AndroidManifest.xml:18:5-77
+22-->C:\Users\risha\Desktop\Focus\app\src\main\AndroidManifest.xml:18:22-74
+23
+24    <!-- Receive boot completed for reboot recovery -->
+25    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+25-->C:\Users\risha\Desktop\Focus\app\src\main\AndroidManifest.xml:21:5-81
+25-->C:\Users\risha\Desktop\Focus\app\src\main\AndroidManifest.xml:21:22-78
+26
+27    <!-- Overlay permission for blocking screen -->
+28    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+28-->C:\Users\risha\Desktop\Focus\app\src\main\AndroidManifest.xml:24:5-78
+28-->C:\Users\risha\Desktop\Focus\app\src\main\AndroidManifest.xml:24:22-75
+29
+30    <permission
+30-->[androidx.core:core:1.15.0] C:\Users\risha\.gradle\caches\8.13\transforms\9e0b915fe38a222022b1a26724402451\transformed\core-1.15.0\AndroidManifest.xml:22:5-24:47
+31        android:name="com.aegis.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+31-->[androidx.core:core:1.15.0] C:\Users\risha\.gradle\caches\8.13\transforms\9e0b915fe38a222022b1a26724402451\transformed\core-1.15.0\AndroidManifest.xml:23:9-81
+32        android:protectionLevel="signature" />
+32-->[androidx.core:core:1.15.0] C:\Users\risha\.gradle\caches\8.13\transforms\9e0b915fe38a222022b1a26724402451\transformed\core-1.15.0\AndroidManifest.xml:24:9-44
+33
+34    <uses-permission android:name="com.aegis.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" />
+34-->[androidx.core:core:1.15.0] C:\Users\risha\.gradle\caches\8.13\transforms\9e0b915fe38a222022b1a26724402451\transformed\core-1.15.0\AndroidManifest.xml:26:5-97
+34-->[androidx.core:core:1.15.0] C:\Users\risha\.gradle\caches\8.13\transforms\9e0b915fe38a222022b1a26724402451\transformed\core-1.15.0\AndroidManifest.xml:26:22-94
+35
+36    <application
+36-->C:\Users\risha\Desktop\Focus\app\src\main\AndroidManifest.xml:26:5-87:19
+37        android:name="com.aegis.app.AegisApplication"
+37-->C:\Users\risha\Desktop\Focus\app\src\main\AndroidManifest.xml:27:9-41
+38        android:allowBackup="true"
+38-->C:\Users\risha\Desktop\Focus\app\src\main\AndroidManifest.xml:28:9-35
+39        android:appComponentFactory="androidx.core.app.CoreComponentFactory"
+39-->[androidx.core:core:1.15.0] C:\Users\risha\.gradle\caches\8.13\transforms\9e0b915fe38a222022b1a26724402451\transformed\core-1.15.0\AndroidManifest.xml:28:18-86
+40        android:debuggable="true"
+41        android:extractNativeLibs="false"
+42        android:icon="@mipmap/ic_launcher"
+42-->C:\Users\risha\Desktop\Focus\app\src\main\AndroidManifest.xml:29:9-43
+43        android:label="@string/app_name"
+43-->C:\Users\risha\Desktop\Focus\app\src\main\AndroidManifest.xml:30:9-41
+44        android:roundIcon="@mipmap/ic_launcher_round"
+44-->C:\Users\risha\Desktop\Focus\app\src\main\AndroidManifest.xml:31:9-54
+45        android:supportsRtl="true"
+45-->C:\Users\risha\Desktop\Focus\app\src\main\AndroidManifest.xml:32:9-35
+46        android:theme="@style/Theme.Aegis" >
+46-->C:\Users\risha\Desktop\Focus\app\src\main\AndroidManifest.xml:33:9-43
+47        <activity
+47-->C:\Users\risha\Desktop\Focus\app\src\main\AndroidManifest.xml:36:9-44:20
+48            android:name="com.aegis.app.ui.MainActivity"
+48-->C:\Users\risha\Desktop\Focus\app\src\main\AndroidManifest.xml:37:13-44
+49            android:exported="true"
+49-->C:\Users\risha\Desktop\Focus\app\src\main\AndroidManifest.xml:38:13-36
+50            android:theme="@style/Theme.Aegis" >
+50-->C:\Users\risha\Desktop\Focus\app\src\main\AndroidManifest.xml:39:13-47
+51            <intent-filter>
+51-->C:\Users\risha\Desktop\Focus\app\src\main\AndroidManifest.xml:40:13-43:29
+52                <action android:name="android.intent.action.MAIN" />
+52-->C:\Users\risha\Desktop\Focus\app\src\main\AndroidManifest.xml:41:17-69
+52-->C:\Users\risha\Desktop\Focus\app\src\main\AndroidManifest.xml:41:25-66
+53
+54                <category android:name="android.intent.category.LAUNCHER" />
+54-->C:\Users\risha\Desktop\Focus\app\src\main\AndroidManifest.xml:42:17-77
+54-->C:\Users\risha\Desktop\Focus\app\src\main\AndroidManifest.xml:42:27-74
+55            </intent-filter>
+56        </activity>
+57
+58        <!-- Blocking overlay activity -->
+59        <activity
+59-->C:\Users\risha\Desktop\Focus\app\src\main\AndroidManifest.xml:47:9-52:50
+60            android:name="com.aegis.app.ui.blocking.BlockingActivity"
+60-->C:\Users\risha\Desktop\Focus\app\src\main\AndroidManifest.xml:48:13-57
+61            android:excludeFromRecents="true"
+61-->C:\Users\risha\Desktop\Focus\app\src\main\AndroidManifest.xml:50:13-46
+62            android:exported="false"
+62-->C:\Users\risha\Desktop\Focus\app\src\main\AndroidManifest.xml:49:13-37
+63            android:launchMode="singleInstance"
+63-->C:\Users\risha\Desktop\Focus\app\src\main\AndroidManifest.xml:51:13-48
+64            android:theme="@style/Theme.Aegis" />
+64-->C:\Users\risha\Desktop\Focus\app\src\main\AndroidManifest.xml:52:13-47
+65
+66        <!-- Enforcement foreground service -->
+67        <service
+67-->C:\Users\risha\Desktop\Focus\app\src\main\AndroidManifest.xml:55:9-63:19
+68            android:name="com.aegis.app.enforcement.EnforcementService"
+68-->C:\Users\risha\Desktop\Focus\app\src\main\AndroidManifest.xml:56:13-59
+69            android:enabled="true"
+69-->C:\Users\risha\Desktop\Focus\app\src\main\AndroidManifest.xml:57:13-35
+70            android:exported="false"
+70-->C:\Users\risha\Desktop\Focus\app\src\main\AndroidManifest.xml:58:13-37
+71            android:foregroundServiceType="specialUse" >
+71-->C:\Users\risha\Desktop\Focus\app\src\main\AndroidManifest.xml:59:13-55
+72            <property
+72-->C:\Users\risha\Desktop\Focus\app\src\main\AndroidManifest.xml:60:13-62:139
+73                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+73-->C:\Users\risha\Desktop\Focus\app\src\main\AndroidManifest.xml:61:17-76
+74                android:value="App usage restriction enforcement - monitors foreground app to enforce user-configured access schedules" />
+74-->C:\Users\risha\Desktop\Focus\app\src\main\AndroidManifest.xml:62:17-136
+75        </service>
+76
+77        <!-- Boot receiver for reboot recovery -->
+78        <receiver
+78-->C:\Users\risha\Desktop\Focus\app\src\main\AndroidManifest.xml:66:9-74:20
+79            android:name="com.aegis.app.enforcement.BootReceiver"
+79-->C:\Users\risha\Desktop\Focus\app\src\main\AndroidManifest.xml:67:13-53
+80            android:enabled="true"
+80-->C:\Users\risha\Desktop\Focus\app\src\main\AndroidManifest.xml:68:13-35
+81            android:exported="true" >
+81-->C:\Users\risha\Desktop\Focus\app\src\main\AndroidManifest.xml:69:13-36
+82            <intent-filter>
+82-->C:\Users\risha\Desktop\Focus\app\src\main\AndroidManifest.xml:70:13-73:29
+83                <action android:name="android.intent.action.BOOT_COMPLETED" />
+83-->C:\Users\risha\Desktop\Focus\app\src\main\AndroidManifest.xml:71:17-79
+83-->C:\Users\risha\Desktop\Focus\app\src\main\AndroidManifest.xml:71:25-76
+84                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+84-->C:\Users\risha\Desktop\Focus\app\src\main\AndroidManifest.xml:72:17-84
+84-->C:\Users\risha\Desktop\Focus\app\src\main\AndroidManifest.xml:72:25-81
+85            </intent-filter>
+86        </receiver>
+87
+88        <!-- Time change receiver -->
+89        <receiver
+89-->C:\Users\risha\Desktop\Focus\app\src\main\AndroidManifest.xml:77:9-85:20
+90            android:name="com.aegis.app.enforcement.TimeChangeReceiver"
+90-->C:\Users\risha\Desktop\Focus\app\src\main\AndroidManifest.xml:78:13-59
+91            android:enabled="true"
+91-->C:\Users\risha\Desktop\Focus\app\src\main\AndroidManifest.xml:79:13-35
+92            android:exported="true" >
+92-->C:\Users\risha\Desktop\Focus\app\src\main\AndroidManifest.xml:80:13-36
+93            <intent-filter>
+93-->C:\Users\risha\Desktop\Focus\app\src\main\AndroidManifest.xml:81:13-84:29
+94                <action android:name="android.intent.action.TIME_SET" />
+94-->C:\Users\risha\Desktop\Focus\app\src\main\AndroidManifest.xml:82:17-73
+94-->C:\Users\risha\Desktop\Focus\app\src\main\AndroidManifest.xml:82:25-70
+95                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+95-->C:\Users\risha\Desktop\Focus\app\src\main\AndroidManifest.xml:83:17-81
+95-->C:\Users\risha\Desktop\Focus\app\src\main\AndroidManifest.xml:83:25-78
+96            </intent-filter>
+97        </receiver>
+98
+99        <activity
+99-->[androidx.compose.ui:ui-tooling-android:1.7.6] C:\Users\risha\.gradle\caches\8.13\transforms\b837e849003083fe51425818fd119520\transformed\ui-tooling-release\AndroidManifest.xml:23:9-25:39
+100            android:name="androidx.compose.ui.tooling.PreviewActivity"
+100-->[androidx.compose.ui:ui-tooling-android:1.7.6] C:\Users\risha\.gradle\caches\8.13\transforms\b837e849003083fe51425818fd119520\transformed\ui-tooling-release\AndroidManifest.xml:24:13-71
+101            android:exported="true" />
+101-->[androidx.compose.ui:ui-tooling-android:1.7.6] C:\Users\risha\.gradle\caches\8.13\transforms\b837e849003083fe51425818fd119520\transformed\ui-tooling-release\AndroidManifest.xml:25:13-36
+102        <activity
+102-->[androidx.compose.ui:ui-test-manifest:1.7.6] C:\Users\risha\.gradle\caches\8.13\transforms\a24357c0206038af23cc5822ddaf3045\transformed\ui-test-manifest-1.7.6\AndroidManifest.xml:23:9-25:39
+103            android:name="androidx.activity.ComponentActivity"
+103-->[androidx.compose.ui:ui-test-manifest:1.7.6] C:\Users\risha\.gradle\caches\8.13\transforms\a24357c0206038af23cc5822ddaf3045\transformed\ui-test-manifest-1.7.6\AndroidManifest.xml:24:13-63
+104            android:exported="true" />
+104-->[androidx.compose.ui:ui-test-manifest:1.7.6] C:\Users\risha\.gradle\caches\8.13\transforms\a24357c0206038af23cc5822ddaf3045\transformed\ui-test-manifest-1.7.6\AndroidManifest.xml:25:13-36
+105
+106        <provider
+106-->[androidx.emoji2:emoji2:1.3.0] C:\Users\risha\.gradle\caches\8.13\transforms\a289810ff88b4a3eef58e764cfacc1de\transformed\emoji2-1.3.0\AndroidManifest.xml:24:9-32:20
+107            android:name="androidx.startup.InitializationProvider"
+107-->[androidx.emoji2:emoji2:1.3.0] C:\Users\risha\.gradle\caches\8.13\transforms\a289810ff88b4a3eef58e764cfacc1de\transformed\emoji2-1.3.0\AndroidManifest.xml:25:13-67
+108            android:authorities="com.aegis.app.androidx-startup"
+108-->[androidx.emoji2:emoji2:1.3.0] C:\Users\risha\.gradle\caches\8.13\transforms\a289810ff88b4a3eef58e764cfacc1de\transformed\emoji2-1.3.0\AndroidManifest.xml:26:13-68
+109            android:exported="false" >
+109-->[androidx.emoji2:emoji2:1.3.0] C:\Users\risha\.gradle\caches\8.13\transforms\a289810ff88b4a3eef58e764cfacc1de\transformed\emoji2-1.3.0\AndroidManifest.xml:27:13-37
+110            <meta-data
+110-->[androidx.emoji2:emoji2:1.3.0] C:\Users\risha\.gradle\caches\8.13\transforms\a289810ff88b4a3eef58e764cfacc1de\transformed\emoji2-1.3.0\AndroidManifest.xml:29:13-31:52
+111                android:name="androidx.emoji2.text.EmojiCompatInitializer"
+111-->[androidx.emoji2:emoji2:1.3.0] C:\Users\risha\.gradle\caches\8.13\transforms\a289810ff88b4a3eef58e764cfacc1de\transformed\emoji2-1.3.0\AndroidManifest.xml:30:17-75
+112                android:value="androidx.startup" />
+112-->[androidx.emoji2:emoji2:1.3.0] C:\Users\risha\.gradle\caches\8.13\transforms\a289810ff88b4a3eef58e764cfacc1de\transformed\emoji2-1.3.0\AndroidManifest.xml:31:17-49
+113            <meta-data
+113-->[androidx.lifecycle:lifecycle-process:2.8.7] C:\Users\risha\.gradle\caches\8.13\transforms\c1ccdb17bfbe91e9ef7655ef8bb34987\transformed\lifecycle-process-2.8.7\AndroidManifest.xml:29:13-31:52
+114                android:name="androidx.lifecycle.ProcessLifecycleInitializer"
+114-->[androidx.lifecycle:lifecycle-process:2.8.7] C:\Users\risha\.gradle\caches\8.13\transforms\c1ccdb17bfbe91e9ef7655ef8bb34987\transformed\lifecycle-process-2.8.7\AndroidManifest.xml:30:17-78
+115                android:value="androidx.startup" />
+115-->[androidx.lifecycle:lifecycle-process:2.8.7] C:\Users\risha\.gradle\caches\8.13\transforms\c1ccdb17bfbe91e9ef7655ef8bb34987\transformed\lifecycle-process-2.8.7\AndroidManifest.xml:31:17-49
+116            <meta-data
+116-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\risha\.gradle\caches\8.13\transforms\1f20765a7398271c5de9d2cc59badfa3\transformed\profileinstaller-1.3.1\AndroidManifest.xml:29:13-31:52
+117                android:name="androidx.profileinstaller.ProfileInstallerInitializer"
+117-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\risha\.gradle\caches\8.13\transforms\1f20765a7398271c5de9d2cc59badfa3\transformed\profileinstaller-1.3.1\AndroidManifest.xml:30:17-85
+118                android:value="androidx.startup" />
+118-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\risha\.gradle\caches\8.13\transforms\1f20765a7398271c5de9d2cc59badfa3\transformed\profileinstaller-1.3.1\AndroidManifest.xml:31:17-49
+119        </provider>
+120
+121        <service
+121-->[androidx.room:room-runtime:2.6.1] C:\Users\risha\.gradle\caches\8.13\transforms\765eb4d40ace99d58569b49e26278bf2\transformed\room-runtime-2.6.1\AndroidManifest.xml:24:9-28:63
+122            android:name="androidx.room.MultiInstanceInvalidationService"
+122-->[androidx.room:room-runtime:2.6.1] C:\Users\risha\.gradle\caches\8.13\transforms\765eb4d40ace99d58569b49e26278bf2\transformed\room-runtime-2.6.1\AndroidManifest.xml:25:13-74
+123            android:directBootAware="true"
+123-->[androidx.room:room-runtime:2.6.1] C:\Users\risha\.gradle\caches\8.13\transforms\765eb4d40ace99d58569b49e26278bf2\transformed\room-runtime-2.6.1\AndroidManifest.xml:26:13-43
+124            android:exported="false" />
+124-->[androidx.room:room-runtime:2.6.1] C:\Users\risha\.gradle\caches\8.13\transforms\765eb4d40ace99d58569b49e26278bf2\transformed\room-runtime-2.6.1\AndroidManifest.xml:27:13-37
+125
+126        <receiver
+126-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\risha\.gradle\caches\8.13\transforms\1f20765a7398271c5de9d2cc59badfa3\transformed\profileinstaller-1.3.1\AndroidManifest.xml:34:9-52:20
+127            android:name="androidx.profileinstaller.ProfileInstallReceiver"
+127-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\risha\.gradle\caches\8.13\transforms\1f20765a7398271c5de9d2cc59badfa3\transformed\profileinstaller-1.3.1\AndroidManifest.xml:35:13-76
+128            android:directBootAware="false"
+128-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\risha\.gradle\caches\8.13\transforms\1f20765a7398271c5de9d2cc59badfa3\transformed\profileinstaller-1.3.1\AndroidManifest.xml:36:13-44
+129            android:enabled="true"
+129-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\risha\.gradle\caches\8.13\transforms\1f20765a7398271c5de9d2cc59badfa3\transformed\profileinstaller-1.3.1\AndroidManifest.xml:37:13-35
+130            android:exported="true"
+130-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\risha\.gradle\caches\8.13\transforms\1f20765a7398271c5de9d2cc59badfa3\transformed\profileinstaller-1.3.1\AndroidManifest.xml:38:13-36
+131            android:permission="android.permission.DUMP" >
+131-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\risha\.gradle\caches\8.13\transforms\1f20765a7398271c5de9d2cc59badfa3\transformed\profileinstaller-1.3.1\AndroidManifest.xml:39:13-57
+132            <intent-filter>
+132-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\risha\.gradle\caches\8.13\transforms\1f20765a7398271c5de9d2cc59badfa3\transformed\profileinstaller-1.3.1\AndroidManifest.xml:40:13-42:29
+133                <action android:name="androidx.profileinstaller.action.INSTALL_PROFILE" />
+133-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\risha\.gradle\caches\8.13\transforms\1f20765a7398271c5de9d2cc59badfa3\transformed\profileinstaller-1.3.1\AndroidManifest.xml:41:17-91
+133-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\risha\.gradle\caches\8.13\transforms\1f20765a7398271c5de9d2cc59badfa3\transformed\profileinstaller-1.3.1\AndroidManifest.xml:41:25-88
+134            </intent-filter>
+135            <intent-filter>
+135-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\risha\.gradle\caches\8.13\transforms\1f20765a7398271c5de9d2cc59badfa3\transformed\profileinstaller-1.3.1\AndroidManifest.xml:43:13-45:29
+136                <action android:name="androidx.profileinstaller.action.SKIP_FILE" />
+136-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\risha\.gradle\caches\8.13\transforms\1f20765a7398271c5de9d2cc59badfa3\transformed\profileinstaller-1.3.1\AndroidManifest.xml:44:17-85
+136-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\risha\.gradle\caches\8.13\transforms\1f20765a7398271c5de9d2cc59badfa3\transformed\profileinstaller-1.3.1\AndroidManifest.xml:44:25-82
+137            </intent-filter>
+138            <intent-filter>
+138-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\risha\.gradle\caches\8.13\transforms\1f20765a7398271c5de9d2cc59badfa3\transformed\profileinstaller-1.3.1\AndroidManifest.xml:46:13-48:29
+139                <action android:name="androidx.profileinstaller.action.SAVE_PROFILE" />
+139-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\risha\.gradle\caches\8.13\transforms\1f20765a7398271c5de9d2cc59badfa3\transformed\profileinstaller-1.3.1\AndroidManifest.xml:47:17-88
+139-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\risha\.gradle\caches\8.13\transforms\1f20765a7398271c5de9d2cc59badfa3\transformed\profileinstaller-1.3.1\AndroidManifest.xml:47:25-85
+140            </intent-filter>
+141            <intent-filter>
+141-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\risha\.gradle\caches\8.13\transforms\1f20765a7398271c5de9d2cc59badfa3\transformed\profileinstaller-1.3.1\AndroidManifest.xml:49:13-51:29
+142                <action android:name="androidx.profileinstaller.action.BENCHMARK_OPERATION" />
+142-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\risha\.gradle\caches\8.13\transforms\1f20765a7398271c5de9d2cc59badfa3\transformed\profileinstaller-1.3.1\AndroidManifest.xml:50:17-95
+142-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\risha\.gradle\caches\8.13\transforms\1f20765a7398271c5de9d2cc59badfa3\transformed\profileinstaller-1.3.1\AndroidManifest.xml:50:25-92
+143            </intent-filter>
+144        </receiver>
+145    </application>
+146
+147</manifest>

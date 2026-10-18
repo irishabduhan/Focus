@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.aegis.app.domain.engine.ScheduleEvaluatorTest" tests="26" skipped="0" failures="0" errors="0" timestamp="2026-10-18T15:48:58.254Z" hostname="RISHAB" time="0.075">
+  <properties/>
+  <testcase name="instagram allowed at 10_30 PM when window is 10-11 PM" classname="com.aegis.app.domain.engine.ScheduleEvaluatorTest" time="0.029"/>
+  <testcase name="findNextAllowedTime returns correct next window" classname="com.aegis.app.domain.engine.ScheduleEvaluatorTest" time="0.001"/>
+  <testcase name="instagram blocked at 9_59 PM" classname="com.aegis.app.domain.engine.ScheduleEvaluatorTest" time="0.001"/>
+  <testcase name="isTimeInWindow handles midnight boundary" classname="com.aegis.app.domain.engine.ScheduleEvaluatorTest" time="0.003"/>
+  <testcase name="backward clock change does not unlock commitment" classname="com.aegis.app.domain.engine.ScheduleEvaluatorTest" time="0.003"/>
+  <testcase name="restricted app blocked while unrelated app accessible" classname="com.aegis.app.domain.engine.ScheduleEvaluatorTest" time="0.001"/>
+  <testcase name="multiple windows - allowed in morning window" classname="com.aegis.app.domain.engine.ScheduleEvaluatorTest" time="0.015"/>
+  <testcase name="commitment expires after 7 days" classname="com.aegis.app.domain.engine.ScheduleEvaluatorTest" time="0.0"/>
+  <testcase name="commitment duration is exactly 7 days" classname="com.aegis.app.domain.engine.ScheduleEvaluatorTest" time="0.0"/>
+  <testcase name="overnight window 10 PM to 1 AM - allowed at midnight" classname="com.aegis.app.domain.engine.ScheduleEvaluatorTest" time="0.001"/>
+  <testcase name="instagram blocked at 11_01 PM" classname="com.aegis.app.domain.engine.ScheduleEvaluatorTest" time="0.001"/>
+  <testcase name="overnight window 10 PM to 1 AM - allowed at 11 PM" classname="com.aegis.app.domain.engine.ScheduleEvaluatorTest" time="0.001"/>
+  <testcase name="different weekday schedules" classname="com.aegis.app.domain.engine.ScheduleEvaluatorTest" time="0.005"/>
+  <testcase name="commitment remaining time counts down correctly" classname="com.aegis.app.domain.engine.ScheduleEvaluatorTest" time="0.001"/>
+  <testcase name="app with no windows is always blocked" classname="com.aegis.app.domain.engine.ScheduleEvaluatorTest" time="0.0"/>
+  <testcase name="overnight window 10 PM to 1 AM - blocked at 2 AM" classname="com.aegis.app.domain.engine.ScheduleEvaluatorTest" time="0.0"/>
+  <testcase name="window deactivates at exact end boundary" classname="com.aegis.app.domain.engine.ScheduleEvaluatorTest" time="0.0"/>
+  <testcase name="permission status correctly reports all critical granted" classname="com.aegis.app.domain.engine.ScheduleEvaluatorTest" time="0.002"/>
+  <testcase name="forward clock change cannot shorten commitment when elapsed disagrees" classname="com.aegis.app.domain.engine.ScheduleEvaluatorTest" time="0.001"/>
+  <testcase name="commitment cannot expire before 7 days" classname="com.aegis.app.domain.engine.ScheduleEvaluatorTest" time="0.001"/>
+  <testcase name="commitment state persists across simulated restart" classname="com.aegis.app.domain.engine.ScheduleEvaluatorTest" time="0.001"/>
+  <testcase name="EMPTY commitment is not active" classname="com.aegis.app.domain.engine.ScheduleEvaluatorTest" time="0.001"/>
+  <testcase name="aegis and system apps are not restricted" classname="com.aegis.app.domain.engine.ScheduleEvaluatorTest" time="0.001"/>
+  <testcase name="window activates at exact start boundary" classname="com.aegis.app.domain.engine.ScheduleEvaluatorTest" time="0.001"/>
+  <testcase name="reboot recovery maintains commitment" classname="com.aegis.app.domain.engine.ScheduleEvaluatorTest" time="0.001"/>
+  <testcase name="app not in schedule is not restricted" classname="com.aegis.app.domain.engine.ScheduleEvaluatorTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

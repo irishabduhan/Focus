@@ -1,0 +1,18 @@
+[
+    {
+        "merged": "com.aegis.app-debug-62:/drawable_ic_launcher_foreground.xml.flat",
+        "source": "com.aegis.app-main-64:/drawable/ic_launcher_foreground.xml"
+    },
+    {
+        "merged": "com.aegis.app-debug-62:/drawable_ic_notification.xml.flat",
+        "source": "com.aegis.app-main-64:/drawable/ic_notification.xml"
+    },
+    {
+        "merged": "com.aegis.app-debug-62:/mipmap-anydpi-v26_ic_launcher_round.xml.flat",
+        "source": "com.aegis.app-main-64:/mipmap-anydpi-v26/ic_launcher_round.xml"
+    },
+    {
+        "merged": "com.aegis.app-debug-62:/mipmap-anydpi-v26_ic_launcher.xml.flat",
+        "source": "com.aegis.app-main-64:/mipmap-anydpi-v26/ic_launcher.xml"
+    }
+]
