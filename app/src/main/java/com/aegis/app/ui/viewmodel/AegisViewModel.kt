@@ -31,6 +31,32 @@ class AegisViewModel(application: Application) : AndroidViewModel(application) {
     private val evaluator = app.scheduleEvaluator
     private val permissionManager = app.permissionManager
     private val appListProvider = app.appListProvider
+    private val authRepo = app.authRepository
+    private val approverRepo = app.approverRepository
+    private val unlockRepo = app.unlockRequestRepository
+
+    // ─── Authentication & User Profile ───
+    private val _currentUserProfile = MutableStateFlow<com.aegis.app.domain.model.UserProfile?>(null)
+    val currentUserProfile: StateFlow<com.aegis.app.domain.model.UserProfile?> = _currentUserProfile.asStateFlow()
+
+    private val _isUserLoggedIn = MutableStateFlow(authRepo.currentUser != null)
+    val isUserLoggedIn: StateFlow<Boolean> = _isUserLoggedIn.asStateFlow()
+
+    // ─── Approvers State ───
+    private val _trustedApprovers = MutableStateFlow<List<com.aegis.app.domain.model.TrustedApprover>>(emptyList())
+    val trustedApprovers: StateFlow<List<com.aegis.app.domain.model.TrustedApprover>> = _trustedApprovers.asStateFlow()
+
+    // ─── Owner Unlock Requests ───
+    private val _ownerUnlockRequests = MutableStateFlow<List<com.aegis.app.domain.model.UnlockRequest>>(emptyList())
+    val ownerUnlockRequests: StateFlow<List<com.aegis.app.domain.model.UnlockRequest>> = _ownerUnlockRequests.asStateFlow()
+
+    // ─── Approver Pending Requests ───
+    private val _approverPendingRequests = MutableStateFlow<List<com.aegis.app.domain.model.UnlockRequest>>(emptyList())
+    val approverPendingRequests: StateFlow<List<com.aegis.app.domain.model.UnlockRequest>> = _approverPendingRequests.asStateFlow()
+
+    // ─── Temporary Authorization Active Status ───
+    val activeTemporaryAuthorization = repository.getTemporaryAuthorization()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
     // ─── State ───
 
@@ -52,6 +78,9 @@ class AegisViewModel(application: Application) : AndroidViewModel(application) {
 
     val draftSchedules: StateFlow<List<AppSchedule>> = repository.getDraftSchedules()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val accessCycles: StateFlow<Map<String, com.aegis.app.domain.model.AppAccessCycle>> = repository.getAllAccessCyclesMap()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyMap())
 
     val commitmentState: StateFlow<CommitmentState> = repository.getCommitmentState()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), CommitmentState.EMPTY)
@@ -75,6 +104,190 @@ class AegisViewModel(application: Application) : AndroidViewModel(application) {
     init {
         loadInstalledApps()
         startPeriodicUpdates()
+        observeAuthState()
+    }
+
+    private fun observeAuthState() {
+        viewModelScope.launch {
+            authRepo.getAuthState().collectLatest { firebaseUser ->
+                _isUserLoggedIn.value = firebaseUser != null
+                if (firebaseUser != null) {
+                    val profile = authRepo.getUserProfile(firebaseUser.uid)
+                    _currentUserProfile.value = profile
+                    observeApprovers(firebaseUser.uid)
+                    observeUnlockRequests(firebaseUser.uid)
+                } else {
+                    _currentUserProfile.value = null
+                    _trustedApprovers.value = emptyList()
+                    _ownerUnlockRequests.value = emptyList()
+                    _approverPendingRequests.value = emptyList()
+                }
+            }
+        }
+    }
+
+    private fun observeApprovers(uid: String) {
+        viewModelScope.launch {
+            approverRepo.getApproversFlow(uid).collectLatest { list ->
+                _trustedApprovers.value = list
+            }
+        }
+    }
+
+    private fun observeUnlockRequests(uid: String) {
+        viewModelScope.launch {
+            unlockRepo.getOwnerRequestsFlow(uid).collectLatest { requests ->
+                _ownerUnlockRequests.value = requests
+                // If there is an approved request, ensure local authorization is synced
+                requests.firstOrNull { it.status == com.aegis.app.domain.model.UnlockRequestStatus.APPROVED }?.let { approvedReq ->
+                    unlockRepo.syncApprovedAuthorizationToLocal(approvedReq)
+                }
+            }
+        }
+
+        viewModelScope.launch {
+            unlockRepo.getApproverPendingRequestsFlow(uid).collectLatest { requests ->
+                _approverPendingRequests.value = requests
+            }
+        }
+    }
+
+    // ─── Auth Methods ───
+    fun register(
+        email: String,
+        pass: String,
+        userId: String,
+        displayName: String,
+        onSuccess: () -> Unit
+    ) {
+        viewModelScope.launch {
+            val result = authRepo.register(email, pass, userId, displayName)
+            result.onSuccess {
+                _currentUserProfile.value = it
+                _uiEvent.emit(UiEvent.Message("Welcome to Aegis, @${it.publicUserId}!"))
+                onSuccess()
+            }.onFailure {
+                _uiEvent.emit(UiEvent.Error(it.message ?: "Registration failed"))
+            }
+        }
+    }
+
+    fun signIn(email: String, pass: String, onSuccess: () -> Unit) {
+        viewModelScope.launch {
+            val result = authRepo.signIn(email, pass)
+            result.onSuccess {
+                _currentUserProfile.value = it
+                _uiEvent.emit(UiEvent.Message("Signed in successfully"))
+                onSuccess()
+            }.onFailure {
+                _uiEvent.emit(UiEvent.Error(it.message ?: "Sign in failed"))
+            }
+        }
+    }
+
+    fun signOut(onSuccess: () -> Unit) {
+        authRepo.signOut()
+        _currentUserProfile.value = null
+        onSuccess()
+    }
+
+    suspend fun checkUserId(userId: String) = authRepo.checkUserIdAvailability(userId)
+
+    suspend fun searchUser(userId: String) = authRepo.searchUserByPublicId(userId)
+
+    // ─── Approver Management Methods ───
+    fun assignApprover(slot: com.aegis.app.domain.model.ApproverSlot, approver: com.aegis.app.domain.model.UserProfile) {
+        val user = _currentUserProfile.value ?: return
+        viewModelScope.launch {
+            val res = approverRepo.assignApprover(user.uid, slot, approver)
+            res.onSuccess {
+                _uiEvent.emit(UiEvent.Message("${slot.displayName} assigned to @${approver.publicUserId}"))
+            }.onFailure {
+                _uiEvent.emit(UiEvent.Error(it.message ?: "Failed to assign approver"))
+            }
+        }
+    }
+
+    fun createInvitation(slot: com.aegis.app.domain.model.ApproverSlot, onCreated: (String) -> Unit) {
+        val user = _currentUserProfile.value ?: return
+        viewModelScope.launch {
+            val res = approverRepo.createInvitation(user, slot)
+            res.onSuccess { code ->
+                onCreated(code)
+            }.onFailure {
+                _uiEvent.emit(UiEvent.Error(it.message ?: "Failed to generate invitation"))
+            }
+        }
+    }
+
+    fun acceptInvitation(code: String, onSuccess: () -> Unit) {
+        val user = _currentUserProfile.value ?: return
+        viewModelScope.launch {
+            val res = approverRepo.acceptInvitation(code, user)
+            res.onSuccess {
+                _uiEvent.emit(UiEvent.Message("You are now a trusted approver!"))
+                onSuccess()
+            }.onFailure {
+                _uiEvent.emit(UiEvent.Error(it.message ?: "Failed to accept invitation"))
+            }
+        }
+    }
+
+    fun revokeApprover(slot: com.aegis.app.domain.model.ApproverSlot) {
+        val user = _currentUserProfile.value ?: return
+        viewModelScope.launch {
+            val res = approverRepo.revokeApprover(user.uid, slot)
+            res.onSuccess {
+                _uiEvent.emit(UiEvent.Message("${slot.displayName} revoked"))
+            }.onFailure {
+                _uiEvent.emit(UiEvent.Error(it.message ?: "Failed to revoke approver"))
+            }
+        }
+    }
+
+    // ─── Unlock Request Methods ───
+    fun request30MinuteUnlock(selectedPackages: List<String>, selectedNames: List<String>, onSuccess: () -> Unit) {
+        val user = _currentUserProfile.value ?: return
+        val connectedApprovers = _trustedApprovers.value.filter { it.status == com.aegis.app.domain.model.ApproverStatus.CONNECTED }
+        if (connectedApprovers.size < 2) {
+            viewModelScope.launch {
+                _uiEvent.emit(UiEvent.Error("You must have exactly 2 trusted approvers connected to request an unlock."))
+            }
+            return
+        }
+
+        val approverUids = connectedApprovers.mapNotNull { it.approverUid }
+        viewModelScope.launch {
+            val res = unlockRepo.createUnlockRequest(user, selectedPackages, selectedNames, approverUids)
+            res.onSuccess {
+                _uiEvent.emit(UiEvent.Message("Unlock request sent to both approvers!"))
+                onSuccess()
+            }.onFailure {
+                _uiEvent.emit(UiEvent.Error(it.message ?: "Failed to create unlock request"))
+            }
+        }
+    }
+
+    fun submitApproverDecision(
+        requestId: String,
+        decision: com.aegis.app.domain.model.ApproverDecision,
+        reason: String? = null
+    ) {
+        val user = _currentUserProfile.value ?: return
+        viewModelScope.launch {
+            val res = unlockRepo.submitDecision(requestId, user, decision, reason)
+            res.onSuccess { status ->
+                val msg = when (status) {
+                    com.aegis.app.domain.model.UnlockRequestStatus.APPROVED -> "Request fully approved! 30-minute unlock active."
+                    com.aegis.app.domain.model.UnlockRequestStatus.ONE_APPROVAL_RECEIVED -> "Your approval recorded. Awaiting 2nd approver."
+                    com.aegis.app.domain.model.UnlockRequestStatus.REJECTED -> "Request rejected."
+                    else -> "Decision saved."
+                }
+                _uiEvent.emit(UiEvent.Message(msg))
+            }.onFailure {
+                _uiEvent.emit(UiEvent.Error(it.message ?: "Failed to submit decision"))
+            }
+        }
     }
 
     // ─── App Loading ───
@@ -102,13 +315,20 @@ class AegisViewModel(application: Application) : AndroidViewModel(application) {
                 _uiEvent.emit(UiEvent.Error("Cannot modify schedules during active commitment"))
                 return@launch
             }
+            val existing = repository.getDraftSchedule(app.packageName)
+            if (existing != null) {
+                _uiEvent.emit(UiEvent.Message("${app.appName} is already in restrictions"))
+                return@launch
+            }
             val schedule = AppSchedule(
                 packageName = app.packageName,
                 appName = app.appName,
                 allowedWindows = emptyList()
             )
             repository.saveDraftSchedule(schedule)
+            android.util.Log.d("AegisViewModel", "Added app to restrictions: ${app.packageName} (${app.appName})")
             _uiEvent.emit(UiEvent.Message("${app.appName} added to restrictions"))
+            ensureEnforcementRunning()
         }
     }
 
@@ -278,10 +498,15 @@ class AegisViewModel(application: Application) : AndroidViewModel(application) {
 
     private fun updateAppStatuses() {
         val state = commitmentState.value
-        if (state.isActive && state.committedSchedules.isNotEmpty()) {
+        val schedules = if (state.isActive) state.committedSchedules else draftSchedules.value
+        if (schedules.isNotEmpty()) {
             _appStatuses.value = evaluator.getAllAppStatuses(
-                LocalDateTime.now(),
-                state.committedSchedules
+                currentDateTime = LocalDateTime.now(),
+                committedSchedules = schedules,
+                temporaryAuthorization = activeTemporaryAuthorization.value,
+                accessCycles = accessCycles.value,
+                currentTimeMillis = System.currentTimeMillis(),
+                currentElapsedRealtime = SystemClock.elapsedRealtime()
             )
         } else {
             _appStatuses.value = emptyMap()
@@ -289,11 +514,50 @@ class AegisViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /**
-     * Ensures enforcement is running if commitment is active.
+     * Toggles Block–Then–Allow Access Cycle mode for a specific app package.
+     */
+    fun toggleAccessCycle(packageName: String, isEnabled: Boolean) {
+        viewModelScope.launch {
+            try {
+                repository.setAccessCycleEnabled(packageName, isEnabled)
+                val statusText = if (isEnabled) "enabled" else "disabled"
+                _uiEvent.emit(UiEvent.Message("Block–Then–Allow Cycle $statusText"))
+                if (isEnabled) {
+                    ensureEnforcementRunning()
+                }
+            } catch (e: Exception) {
+                _uiEvent.emit(UiEvent.Error("Failed to update access cycle: ${e.message}"))
+            }
+        }
+    }
+
+    /**
+     * Sets the customizable duration D in minutes (1–60) for an app's Block–Then–Allow cycle.
+     */
+    fun setAccessCycleDuration(packageName: String, durationMinutes: Int) {
+        viewModelScope.launch {
+            try {
+                val clamped = durationMinutes.coerceIn(
+                    com.aegis.app.domain.model.AppAccessCycle.MIN_DURATION_MINUTES,
+                    com.aegis.app.domain.model.AppAccessCycle.MAX_DURATION_MINUTES
+                )
+                repository.setAccessCycleDuration(packageName, clamped)
+                _uiEvent.emit(UiEvent.Message("Duration set: $clamped min blocked / $clamped min allowed"))
+            } catch (e: Exception) {
+                _uiEvent.emit(UiEvent.Error("Failed to update cycle duration: ${e.message}"))
+            }
+        }
+    }
+
+    /**
+     * Ensures enforcement is running if commitment is active, draft schedules exist, or an access cycle is enabled.
      */
     fun ensureEnforcementRunning() {
         val state = commitmentState.value
-        if (state.isActive && _remainingTime.value > 0) {
+        val hasActiveCommitment = state.isActive && _remainingTime.value > 0
+        val hasDraftSchedules = draftSchedules.value.isNotEmpty()
+        val hasActiveCycle = accessCycles.value.values.any { it.isEnabled }
+        if (hasActiveCommitment || hasDraftSchedules || hasActiveCycle) {
             val perms = permissionManager.checkPermissions()
             if (perms.allCriticalGranted) {
                 EnforcementService.start(getApplication())

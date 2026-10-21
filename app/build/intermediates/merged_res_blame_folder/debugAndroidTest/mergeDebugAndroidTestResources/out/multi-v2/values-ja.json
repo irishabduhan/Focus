@@ -4,24 +4,7 @@
             "outputFile": "com.aegis.app.test.app-mergeDebugAndroidTestResources-35:/values-ja/values-ja.xml",
             "map": [
                 {
-                    "source": "C:\\Users\\risha\\.gradle\\caches\\8.13\\transforms\\9e0b915fe38a222022b1a26724402451\\transformed\\core-1.15.0\\res\\values-ja\\values-ja.xml",
-                    "from": {
-                        "startLines": "2,3,4,5,6,7,8,9",
-                        "startColumns": "4,4,4,4,4,4,4,4",
-                        "startOffsets": "55,147,247,341,437,530,623,724",
-                        "endColumns": "91,99,93,95,92,92,100,100",
-                        "endOffsets": "142,242,336,432,525,618,719,820"
-                    },
-                    "to": {
-                        "startLines": "2,3,4,5,6,7,8,24",
-                        "startColumns": "4,4,4,4,4,4,4,4",
-                        "startOffsets": "105,197,297,391,487,580,673,1957",
-                        "endColumns": "91,99,93,95,92,92,100,100",
-                        "endOffsets": "192,292,386,482,575,668,769,2053"
-                    }
-                },
-                {
-                    "source": "C:\\Users\\risha\\.gradle\\caches\\8.13\\transforms\\0f1a6c42090ffc1a3fb2113857cd44dd\\transformed\\ui-release\\res\\values-ja\\values-ja.xml",
+                    "source": "C:\\Users\\risha\\.gradle\\caches\\8.13\\transforms\\49e24e50356f18806ae5b7b448a24f00\\transformed\\ui-release\\res\\values-ja\\values-ja.xml",
                     "from": {
                         "startLines": "2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19",
                         "startColumns": "4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4",
@@ -35,6 +18,23 @@
                         "startOffsets": "774,860,938,1027,1124,1207,1285,1363,1448,1523,1597,1673,1742,1815,1887,2058,2134,2199",
                         "endColumns": "85,77,88,96,82,77,77,84,74,73,75,68,72,71,69,75,64,116",
                         "endOffsets": "855,933,1022,1119,1202,1280,1358,1443,1518,1592,1668,1737,1810,1882,1952,2129,2194,2311"
+                    }
+                },
+                {
+                    "source": "C:\\Users\\risha\\.gradle\\caches\\8.13\\transforms\\6c25a6a3c4af40510f0f731f0cc735fc\\transformed\\core-1.15.0\\res\\values-ja\\values-ja.xml",
+                    "from": {
+                        "startLines": "2,3,4,5,6,7,8,9",
+                        "startColumns": "4,4,4,4,4,4,4,4",
+                        "startOffsets": "55,147,247,341,437,530,623,724",
+                        "endColumns": "91,99,93,95,92,92,100,100",
+                        "endOffsets": "142,242,336,432,525,618,719,820"
+                    },
+                    "to": {
+                        "startLines": "2,3,4,5,6,7,8,24",
+                        "startColumns": "4,4,4,4,4,4,4,4",
+                        "startOffsets": "105,197,297,391,487,580,673,1957",
+                        "endColumns": "91,99,93,95,92,92,100,100",
+                        "endOffsets": "192,292,386,482,575,668,769,2053"
                     }
                 }
             ]

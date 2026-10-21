@@ -246,6 +246,50 @@ public final class DraftScheduleDao_Impl implements DraftScheduleDao {
   }
 
   @Override
+  public Object getAllDraftSchedulesList(
+      final Continuation<? super List<DraftScheduleEntity>> $completion) {
+    final String _sql = "SELECT * FROM draft_schedules ORDER BY appName ASC";
+    final RoomSQLiteQuery _statement = RoomSQLiteQuery.acquire(_sql, 0);
+    final CancellationSignal _cancellationSignal = DBUtil.createCancellationSignal();
+    return CoroutinesRoom.execute(__db, false, _cancellationSignal, new Callable<List<DraftScheduleEntity>>() {
+      @Override
+      @NonNull
+      public List<DraftScheduleEntity> call() throws Exception {
+        final Cursor _cursor = DBUtil.query(__db, _statement, false, null);
+        try {
+          final int _cursorIndexOfPackageName = CursorUtil.getColumnIndexOrThrow(_cursor, "packageName");
+          final int _cursorIndexOfAppName = CursorUtil.getColumnIndexOrThrow(_cursor, "appName");
+          final int _cursorIndexOfAllowedWindowsJson = CursorUtil.getColumnIndexOrThrow(_cursor, "allowedWindowsJson");
+          final int _cursorIndexOfIsSelected = CursorUtil.getColumnIndexOrThrow(_cursor, "isSelected");
+          final int _cursorIndexOfLastModified = CursorUtil.getColumnIndexOrThrow(_cursor, "lastModified");
+          final List<DraftScheduleEntity> _result = new ArrayList<DraftScheduleEntity>(_cursor.getCount());
+          while (_cursor.moveToNext()) {
+            final DraftScheduleEntity _item;
+            final String _tmpPackageName;
+            _tmpPackageName = _cursor.getString(_cursorIndexOfPackageName);
+            final String _tmpAppName;
+            _tmpAppName = _cursor.getString(_cursorIndexOfAppName);
+            final String _tmpAllowedWindowsJson;
+            _tmpAllowedWindowsJson = _cursor.getString(_cursorIndexOfAllowedWindowsJson);
+            final boolean _tmpIsSelected;
+            final int _tmp;
+            _tmp = _cursor.getInt(_cursorIndexOfIsSelected);
+            _tmpIsSelected = _tmp != 0;
+            final long _tmpLastModified;
+            _tmpLastModified = _cursor.getLong(_cursorIndexOfLastModified);
+            _item = new DraftScheduleEntity(_tmpPackageName,_tmpAppName,_tmpAllowedWindowsJson,_tmpIsSelected,_tmpLastModified);
+            _result.add(_item);
+          }
+          return _result;
+        } finally {
+          _cursor.close();
+          _statement.release();
+        }
+      }
+    }, $completion);
+  }
+
+  @Override
   public Object getDraftSchedule(final String packageName,
       final Continuation<? super DraftScheduleEntity> $completion) {
     final String _sql = "SELECT * FROM draft_schedules WHERE packageName = ?";

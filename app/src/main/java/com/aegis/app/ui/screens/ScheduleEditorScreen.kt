@@ -29,6 +29,9 @@ import java.time.LocalTime
 @Composable
 fun ScheduleEditorScreen(
     schedule: AppSchedule,
+    accessCycle: com.aegis.app.domain.model.AppAccessCycle? = null,
+    onToggleAccessCycle: (Boolean) -> Unit = {},
+    onUpdateCycleDuration: (Int) -> Unit = {},
     onAddWindow: (TimeWindow) -> Unit,
     onRemoveWindow: (Int) -> Unit,
     onUpdateWindow: (Int, TimeWindow) -> Unit,
@@ -77,6 +80,16 @@ fun ScheduleEditorScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
             contentPadding = PaddingValues(bottom = 80.dp, top = 8.dp)
         ) {
+            // Block–Then–Allow Access Cycle Card
+            item {
+                AccessCycleCard(
+                    appName = schedule.appName,
+                    accessCycle = accessCycle,
+                    onToggle = onToggleAccessCycle,
+                    onUpdateDuration = onUpdateCycleDuration
+                )
+            }
+
             // Info card
             item {
                 Card(
@@ -615,3 +628,238 @@ fun WeeklyPreview(windows: List<TimeWindow>) {
         }
     }
 }
+
+@Composable
+fun AccessCycleCard(
+    appName: String,
+    accessCycle: com.aegis.app.domain.model.AppAccessCycle?,
+    onToggle: (Boolean) -> Unit,
+    onUpdateDuration: (Int) -> Unit
+) {
+    val isEnabled = accessCycle?.isEnabled == true
+    val currentDuration = accessCycle?.cycleDurationMinutes ?: 5
+    var currentTime by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    var currentElapsed by remember { mutableLongStateOf(android.os.SystemClock.elapsedRealtime()) }
+
+    // Live ticker for countdown display while cycle is in an active countdown phase
+    LaunchedEffect(isEnabled, accessCycle?.currentState) {
+        while (isEnabled && (accessCycle?.currentState == com.aegis.app.domain.model.CycleAccessState.BLOCKED_WAIT ||
+                accessCycle?.currentState == com.aegis.app.domain.model.CycleAccessState.TEMPORARILY_ALLOWED)) {
+            currentTime = System.currentTimeMillis()
+            currentElapsed = android.os.SystemClock.elapsedRealtime()
+            kotlinx.coroutines.delay(1000)
+        }
+    }
+
+    val isBlockedActive = accessCycle?.isBlockedPhaseActive(currentTime, currentElapsed) == true
+    val isAllowedActive = accessCycle?.isAllowedPhaseActive(currentTime, currentElapsed) == true
+    val blockedRemainingSec = if (isBlockedActive) accessCycle?.blockedRemainingSeconds(currentTime, currentElapsed) ?: 0L else 0L
+    val allowedRemainingSec = if (isAllowedActive) accessCycle?.allowedRemainingSeconds(currentTime, currentElapsed) ?: 0L else 0L
+
+    val statusColor = when {
+        !isEnabled -> TextDisabled
+        isAllowedActive -> AllowedGreen
+        isBlockedActive -> BlockedRed
+        accessCycle?.currentState == com.aegis.app.domain.model.CycleAccessState.RELOCKED -> WarningAmber
+        else -> AegisPurple
+    }
+
+    val statusText = when {
+        !isEnabled -> "Cycle Disabled"
+        isBlockedActive -> {
+            val min = blockedRemainingSec / 60
+            val sec = blockedRemainingSec % 60
+            String.format("Phase A: BLOCKED — %02d:%02d wait", min, sec)
+        }
+        isAllowedActive -> {
+            val min = allowedRemainingSec / 60
+            val sec = allowedRemainingSec % 60
+            String.format("Phase B: ALLOWED — %02d:%02d access", min, sec)
+        }
+        accessCycle?.currentState == com.aegis.app.domain.model.CycleAccessState.RELOCKED -> "Relocked (Cycle Finished)"
+        else -> "Locked (Ready to start)"
+    }
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = if (isEnabled) DarkSurfaceElevated else DarkSurface
+        ),
+        border = when {
+            isAllowedActive -> androidx.compose.foundation.BorderStroke(1.dp, AllowedGreen.copy(alpha = 0.5f))
+            isBlockedActive -> androidx.compose.foundation.BorderStroke(1.dp, BlockedRed.copy(alpha = 0.5f))
+            else -> null
+        }
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(20.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(CircleShape)
+                        .background(statusColor.copy(alpha = 0.15f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        Icons.Filled.Autorenew,
+                        contentDescription = null,
+                        tint = statusColor,
+                        modifier = Modifier.size(22.dp)
+                    )
+                }
+
+                Spacer(Modifier.width(12.dp))
+
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        "Block–Then–Allow Cycle",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = TextPrimary,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        statusText,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = statusColor,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+
+                Switch(
+                    checked = isEnabled,
+                    onCheckedChange = onToggle,
+                    colors = SwitchDefaults.colors(
+                        checkedThumbColor = Color.White,
+                        checkedTrackColor = AegisPurple
+                    )
+                )
+            }
+
+            Spacer(Modifier.height(16.dp))
+            HorizontalDivider(color = DarkSurfaceVariant)
+            Spacer(Modifier.height(16.dp))
+
+            // Setting: Blocked Time / Allowed Time
+            Text(
+                "Blocked Time / Allowed Time",
+                style = MaterialTheme.typography.titleSmall,
+                color = TextPrimary,
+                fontWeight = FontWeight.Bold
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                "Each attempt triggers a Blocked Phase (D min), then an Allowed Phase (D min). Total: ${currentDuration * 2} min cycle.",
+                style = MaterialTheme.typography.bodySmall,
+                color = TextSecondary
+            )
+
+            Spacer(Modifier.height(12.dp))
+
+            // Duration Stepper and Display
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = "$currentDuration min Blocked / $currentDuration min Allowed",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = AegisPurpleLight,
+                    fontWeight = FontWeight.Bold
+                )
+
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(
+                        onClick = {
+                            if (currentDuration > 1) {
+                                onUpdateDuration(currentDuration - 1)
+                            }
+                        },
+                        enabled = currentDuration > 1
+                    ) {
+                        Icon(Icons.Filled.RemoveCircleOutline, contentDescription = "Decrease", tint = if (currentDuration > 1) TextPrimary else TextDisabled)
+                    }
+
+                    Text(
+                        text = "$currentDuration m",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = TextPrimary,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(horizontal = 4.dp)
+                    )
+
+                    IconButton(
+                        onClick = {
+                            if (currentDuration < 60) {
+                                onUpdateDuration(currentDuration + 1)
+                            }
+                        },
+                        enabled = currentDuration < 60
+                    ) {
+                        Icon(Icons.Filled.AddCircleOutline, contentDescription = "Increase", tint = if (currentDuration < 60) TextPrimary else TextDisabled)
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(8.dp))
+
+            // Quick preset chips: 1m, 2m, 5m, 10m, 15m, 30m, 60m
+            Text(
+                "Quick Presets",
+                style = MaterialTheme.typography.labelSmall,
+                color = TextDisabled
+            )
+            Spacer(Modifier.height(6.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                listOf(1, 2, 5, 10, 15, 30).forEach { mins ->
+                    val isSelected = currentDuration == mins
+                    FilterChip(
+                        selected = isSelected,
+                        onClick = { onUpdateDuration(mins) },
+                        label = { Text("${mins}m") },
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = AegisPurple,
+                            selectedLabelColor = Color.White,
+                            containerColor = DarkSurfaceVariant,
+                            labelColor = TextSecondary
+                        )
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(12.dp))
+            HorizontalDivider(color = DarkSurfaceVariant)
+            Spacer(Modifier.height(12.dp))
+
+            Text(
+                when {
+                    !isEnabled -> "When enabled, attempting to open $appName immediately intercepts and blocks the app for $currentDuration minutes with a countdown. When the countdown completes, you get $currentDuration minutes of temporary access with a notification. Afterward, $appName relocks."
+                    isBlockedActive -> "Phase A is active: $appName is blocked for $currentDuration minutes. You cannot use it until the countdown completes."
+                    isAllowedActive -> "Phase B is active: $appName is currently available. When the $currentDuration-minute allowed window expires, it will automatically relock."
+                    accessCycle?.currentState == com.aegis.app.domain.model.CycleAccessState.RELOCKED -> "Cycle complete. The app is relocked. The next launch attempt will start a new $currentDuration min blocked phase."
+                    else -> "App is locked. A genuine attempt to open $appName will start Phase A ($currentDuration min blocked)."
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = TextSecondary
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                "Note: Duration changes apply to the next cycle without interrupting an active cycle.",
+                style = MaterialTheme.typography.labelSmall,
+                color = TextDisabled
+            )
+        }
+    }
+}
+

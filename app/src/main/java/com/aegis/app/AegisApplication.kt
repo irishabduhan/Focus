@@ -25,7 +25,17 @@ class AegisApplication : Application() {
     lateinit var permissionManager: PermissionManager
         private set
 
+    lateinit var authRepository: com.aegis.app.data.repository.AuthRepository
+        private set
+
+    lateinit var approverRepository: com.aegis.app.data.repository.ApproverRepository
+        private set
+
+    lateinit var unlockRequestRepository: com.aegis.app.data.repository.UnlockRequestRepository
+        private set
+
     val scheduleEvaluator = ScheduleEvaluator()
+    val accessCycleEngine = com.aegis.app.domain.engine.AccessCycleEngine()
 
     override fun onCreate() {
         super.onCreate()
@@ -35,7 +45,15 @@ class AegisApplication : Application() {
         scheduleRepository = ScheduleRepository(
             draftScheduleDao = database.draftScheduleDao(),
             committedScheduleDao = database.committedScheduleDao(),
-            commitmentStateDao = database.commitmentStateDao()
+            commitmentStateDao = database.commitmentStateDao(),
+            temporaryAuthorizationDao = database.temporaryAuthorizationDao(),
+            accessCycleDao = database.accessCycleDao()
+        )
+
+        authRepository = com.aegis.app.data.repository.AuthRepository()
+        approverRepository = com.aegis.app.data.repository.ApproverRepository()
+        unlockRequestRepository = com.aegis.app.data.repository.UnlockRequestRepository(
+            scheduleRepository = scheduleRepository
         )
 
         appListProvider = AppListProvider(this)

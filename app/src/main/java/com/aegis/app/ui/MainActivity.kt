@@ -47,6 +47,7 @@ fun AegisApp() {
     val snackbarHostState = remember { SnackbarHostState() }
 
     // Collect commitment state
+    // Collect commitment and dual-approval state
     val commitmentState by viewModel.commitmentState.collectAsState()
     val draftSchedules by viewModel.draftSchedules.collectAsState()
     val remainingTime by viewModel.remainingTime.collectAsState()
@@ -56,8 +57,15 @@ fun AegisApp() {
     val searchQuery by viewModel.searchQuery.collectAsState()
     val editingSchedule by viewModel.editingSchedule.collectAsState()
 
+    val currentUserProfile by viewModel.currentUserProfile.collectAsState()
+    val trustedApprovers by viewModel.trustedApprovers.collectAsState()
+    val ownerUnlockRequests by viewModel.ownerUnlockRequests.collectAsState()
+    val approverPendingRequests by viewModel.approverPendingRequests.collectAsState()
+    val activeTemporaryAuth by viewModel.activeTemporaryAuthorization.collectAsState()
+    val accessCycles by viewModel.accessCycles.collectAsState()
+
     // Ensure enforcement is running
-    LaunchedEffect(commitmentState) {
+    LaunchedEffect(commitmentState, accessCycles) {
         viewModel.ensureEnforcementRunning()
     }
 
@@ -91,13 +99,80 @@ fun AegisApp() {
                     remainingTime = remainingTime,
                     appStatuses = appStatuses,
                     permissionStatus = permissionStatus,
+                    activeTemporaryAuth = activeTemporaryAuth,
+                    currentUserProfile = currentUserProfile,
+                    trustedApprovers = trustedApprovers,
+                    ownerUnlockRequests = ownerUnlockRequests,
+                    approverPendingRequestsCount = approverPendingRequests.size,
+                    accessCycles = accessCycles,
+                    onToggleAccessCycle = viewModel::toggleAccessCycle,
                     onNavigateToApps = { navController.navigate("app_selection") },
                     onNavigateToSettings = { navController.navigate("settings") },
                     onNavigateToCommit = { navController.navigate("commitment") },
                     onNavigateToScheduleEditor = { schedule ->
                         viewModel.startEditingSchedule(schedule)
                         navController.navigate("schedule_editor")
-                    }
+                    },
+                    onNavigateToAuth = { navController.navigate("auth") },
+                    onNavigateToApprovers = { navController.navigate("approvers") },
+                    onNavigateToRequestUnlock = { navController.navigate("request_unlock") },
+                    onNavigateToApproverDashboard = { navController.navigate("approver_dashboard") }
+                )
+            }
+
+            composable("auth") {
+                AuthScreen(
+                    onRegister = { email, pass, userId, displayName ->
+                        viewModel.register(email, pass, userId, displayName) {
+                            navController.popBackStack()
+                        }
+                    },
+                    onSignIn = { email, pass ->
+                        viewModel.signIn(email, pass) {
+                            navController.popBackStack()
+                        }
+                    },
+                    onCheckUserId = viewModel::checkUserId,
+                    onNavigateBack = { navController.popBackStack() }
+                )
+            }
+
+            composable("approvers") {
+                TrustedApproversScreen(
+                    approvers = trustedApprovers,
+                    currentUser = currentUserProfile,
+                    onSearchUser = viewModel::searchUser,
+                    onAssignApprover = viewModel::assignApprover,
+                    onCreateInvitation = viewModel::createInvitation,
+                    onAcceptInvitation = { code ->
+                        viewModel.acceptInvitation(code) {
+                            navController.popBackStack()
+                        }
+                    },
+                    onRevokeApprover = viewModel::revokeApprover,
+                    onNavigateBack = { navController.popBackStack() }
+                )
+            }
+
+            composable("request_unlock") {
+                RequestUnlockScreen(
+                    committedSchedules = commitmentState.committedSchedules,
+                    trustedApprovers = trustedApprovers,
+                    onRequestSubmitted = { selectedPackages, selectedNames ->
+                        viewModel.request30MinuteUnlock(selectedPackages, selectedNames) {
+                            navController.popBackStack()
+                        }
+                    },
+                    onNavigateBack = { navController.popBackStack() }
+                )
+            }
+
+            composable("approver_dashboard") {
+                ApproverDashboardScreen(
+                    currentUserId = currentUserProfile?.uid ?: "",
+                    pendingRequests = approverPendingRequests,
+                    onSubmitDecision = viewModel::submitApproverDecision,
+                    onNavigateBack = { navController.popBackStack() }
                 )
             }
 
@@ -118,6 +193,13 @@ fun AegisApp() {
                 if (schedule != null) {
                     ScheduleEditorScreen(
                         schedule = schedule,
+                        accessCycle = accessCycles[schedule.packageName],
+                        onToggleAccessCycle = { enabled ->
+                            viewModel.toggleAccessCycle(schedule.packageName, enabled)
+                        },
+                        onUpdateCycleDuration = { duration ->
+                            viewModel.setAccessCycleDuration(schedule.packageName, duration)
+                        },
                         onAddWindow = { window ->
                             viewModel.addTimeWindow(schedule.packageName, window)
                         },

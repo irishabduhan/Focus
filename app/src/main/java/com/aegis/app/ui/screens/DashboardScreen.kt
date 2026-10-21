@@ -37,10 +37,21 @@ fun DashboardScreen(
     remainingTime: Long,
     appStatuses: Map<String, AccessResult>,
     permissionStatus: PermissionManager.PermissionStatus,
+    activeTemporaryAuth: com.aegis.app.domain.model.TemporaryAuthorization?,
+    currentUserProfile: com.aegis.app.domain.model.UserProfile?,
+    trustedApprovers: List<com.aegis.app.domain.model.TrustedApprover>,
+    ownerUnlockRequests: List<com.aegis.app.domain.model.UnlockRequest>,
+    approverPendingRequestsCount: Int,
+    accessCycles: Map<String, com.aegis.app.domain.model.AppAccessCycle> = emptyMap(),
+    onToggleAccessCycle: (String, Boolean) -> Unit = { _, _ -> },
     onNavigateToApps: () -> Unit,
     onNavigateToSettings: () -> Unit,
     onNavigateToCommit: () -> Unit,
-    onNavigateToScheduleEditor: (AppSchedule) -> Unit
+    onNavigateToScheduleEditor: (AppSchedule) -> Unit,
+    onNavigateToAuth: () -> Unit,
+    onNavigateToApprovers: () -> Unit,
+    onNavigateToRequestUnlock: () -> Unit,
+    onNavigateToApproverDashboard: () -> Unit
 ) {
     val isCommitted = commitmentState.isActive && remainingTime > 0
     val schedules = if (isCommitted) commitmentState.committedSchedules else draftSchedules
@@ -61,6 +72,27 @@ fun DashboardScreen(
                     }
                 },
                 actions = {
+                    if (approverPendingRequestsCount > 0) {
+                        IconButton(onClick = onNavigateToApproverDashboard) {
+                            BadgedBox(badge = { Badge { Text("$approverPendingRequestsCount") } }) {
+                                Icon(Icons.Filled.Notifications, "Pending Approvals", tint = WarningAmber)
+                            }
+                        }
+                    } else {
+                        IconButton(onClick = onNavigateToApproverDashboard) {
+                            Icon(Icons.Outlined.CheckCircle, "Approver Dashboard")
+                        }
+                    }
+                    IconButton(onClick = onNavigateToApprovers) {
+                        Icon(Icons.Outlined.People, "Trusted Approvers")
+                    }
+                    IconButton(onClick = onNavigateToAuth) {
+                        Icon(
+                            if (currentUserProfile != null) Icons.Filled.AccountCircle else Icons.Outlined.AccountCircle,
+                            "Account",
+                            tint = if (currentUserProfile != null) AegisPurpleLight else TextSecondary
+                        )
+                    }
                     IconButton(onClick = onNavigateToSettings) {
                         Icon(Icons.Outlined.Settings, "Settings")
                     }
@@ -134,6 +166,84 @@ fun DashboardScreen(
                 }
             }
 
+            // ─── Active Temporary Unlock Banner (30 mins) ───
+            if (activeTemporaryAuth != null && activeTemporaryAuth.remainingSeconds() > 0) {
+                item {
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(16.dp),
+                        colors = CardDefaults.cardColors(containerColor = AllowedGreen.copy(alpha = 0.15f))
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(16.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(Icons.Filled.LockOpen, null, tint = AllowedGreen, modifier = Modifier.size(28.dp))
+                            Spacer(Modifier.width(12.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    "Temporary Unlock Active",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = AllowedGreen
+                                )
+                                val remainingMin = (activeTemporaryAuth.remainingSeconds() / 60) + 1
+                                Text(
+                                    "~${remainingMin} min remaining for ${activeTemporaryAuth.allowedPackages.size} apps. Dual-approved.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = TextSecondary
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            // ─── Request 30-Minute Unlock Button (During active commitment) ───
+            if (isCommitted) {
+                item {
+                    val connectedCount = trustedApprovers.count { it.status == com.aegis.app.domain.model.ApproverStatus.CONNECTED }
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(16.dp),
+                        colors = CardDefaults.cardColors(containerColor = DarkSurfaceElevated)
+                    ) {
+                        Column(modifier = Modifier.padding(16.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Column(Modifier.weight(1f)) {
+                                    Text("Need Urgent Access?", fontWeight = FontWeight.Bold, color = TextPrimary)
+                                    Text(
+                                        if (connectedCount == 2)
+                                            "Request a temporary 30-minute unlock requiring dual-approval."
+                                        else
+                                            "Connect 2 trusted approvers ($connectedCount/2) to enable dual-approval.",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = TextSecondary
+                                    )
+                                }
+                                Button(
+                                    onClick = {
+                                        if (connectedCount == 2) onNavigateToRequestUnlock()
+                                        else onNavigateToApprovers()
+                                    },
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = if (connectedCount == 2) AegisPurple else WarningAmber
+                                    )
+                                ) {
+                                    Text(if (connectedCount == 2) "Request 30m" else "Setup Approvers")
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
             // ─── Section Header ───
             item {
                 Row(
@@ -146,17 +256,29 @@ fun DashboardScreen(
                         style = MaterialTheme.typography.titleMedium,
                         color = TextPrimary
                     )
-                    if (!isCommitted && schedules.isNotEmpty()) {
-                        FilledTonalButton(
-                            onClick = onNavigateToCommit,
-                            colors = ButtonDefaults.filledTonalButtonColors(
-                                containerColor = AegisPurple.copy(alpha = 0.2f),
-                                contentColor = AegisPurple
-                            )
-                        ) {
-                            Icon(Icons.Filled.Lock, null, Modifier.size(16.dp))
-                            Spacer(Modifier.width(4.dp))
-                            Text("Commit")
+                    if (!isCommitted) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            IconButton(onClick = onNavigateToApps) {
+                                Icon(
+                                    Icons.Filled.Add,
+                                    contentDescription = "Add apps",
+                                    tint = AegisPurple
+                                )
+                            }
+                            if (schedules.isNotEmpty()) {
+                                Spacer(Modifier.width(4.dp))
+                                FilledTonalButton(
+                                    onClick = onNavigateToCommit,
+                                    colors = ButtonDefaults.filledTonalButtonColors(
+                                        containerColor = AegisPurple.copy(alpha = 0.2f),
+                                        contentColor = AegisPurple
+                                    )
+                                ) {
+                                    Icon(Icons.Filled.Lock, null, Modifier.size(16.dp))
+                                    Spacer(Modifier.width(4.dp))
+                                    Text("Commit")
+                                }
+                            }
                         }
                     }
                 }
@@ -173,9 +295,10 @@ fun DashboardScreen(
                 AppScheduleCard(
                     schedule = schedule,
                     accessResult = appStatuses[schedule.packageName],
+                    accessCycle = accessCycles[schedule.packageName],
                     isCommitted = isCommitted,
                     onClick = {
-                        if (!isCommitted) onNavigateToScheduleEditor(schedule)
+                        onNavigateToScheduleEditor(schedule)
                     }
                 )
             }
@@ -417,25 +540,46 @@ fun EmptyScheduleCard(onNavigateToApps: () -> Unit) {
 fun AppScheduleCard(
     schedule: AppSchedule,
     accessResult: AccessResult?,
+    accessCycle: com.aegis.app.domain.model.AppAccessCycle? = null,
     isCommitted: Boolean,
     onClick: () -> Unit
 ) {
+    val isCycleEnabled = accessCycle?.isEnabled == true
+
     val statusColor = when (accessResult) {
+        is AccessResult.CycleAccessAllowed -> AllowedGreen
+        is AccessResult.TemporarilyUnlocked -> AllowedGreen
         is AccessResult.Allowed -> AllowedGreen
         is AccessResult.Blocked -> BlockedRed
         else -> TextDisabled
     }
 
     val statusText = when (accessResult) {
+        is AccessResult.CycleAccessAllowed -> {
+            val min = accessResult.remainingSeconds / 60
+            val sec = accessResult.remainingSeconds % 60
+            String.format("Unlocked — %02d:%02d remaining (5-Min Cycle)", min, sec)
+        }
+        is AccessResult.TemporarilyUnlocked -> "Temporarily Unlocked (~${(accessResult.remainingSeconds / 60) + 1}m left)"
         is AccessResult.Allowed -> "Allowed until ${accessResult.windowEndsAt}"
         is AccessResult.Blocked -> {
-            if (accessResult.nextAllowedTime != null) {
+            if (isCycleEnabled) {
+                if (accessCycle?.currentState == com.aegis.app.domain.model.CycleAccessState.RELOCKED) {
+                    "Relocked • Window expired (Reopen to unlock)"
+                } else {
+                    "Locked • Ready for 5-min open attempt"
+                }
+            } else if (accessResult.nextAllowedTime != null) {
                 "Blocked • Next: ${accessResult.nextAllowedTime.format(DateTimeFormatter.ofPattern("EEE h:mm a"))}"
             } else {
                 "Blocked • No upcoming window"
             }
         }
-        else -> if (schedule.allowedWindows.isEmpty()) "No windows configured" else "Not active"
+        else -> {
+            if (isCycleEnabled) "5-Min Cycle: Locked"
+            else if (schedule.allowedWindows.isEmpty()) "No windows configured"
+            else "Not active"
+        }
     }
 
     Card(
@@ -459,33 +603,42 @@ fun AppScheduleCard(
                 )
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
-                    Text(
-                        schedule.appName,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = TextPrimary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            schedule.appName,
+                            style = MaterialTheme.typography.titleMedium,
+                            color = TextPrimary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        if (isCycleEnabled) {
+                            Spacer(Modifier.width(6.dp))
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .background(AegisPurple.copy(alpha = 0.2f))
+                                    .padding(horizontal = 6.dp, vertical = 2.dp)
+                            ) {
+                                Text(
+                                    "5-Min Cycle",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = AegisPurpleLight,
+                                    fontSize = 10.sp
+                                )
+                            }
+                        }
+                    }
                     Text(
                         statusText,
                         style = MaterialTheme.typography.bodySmall,
-                        color = statusColor.copy(alpha = 0.8f)
+                        color = statusColor.copy(alpha = 0.9f)
                     )
                 }
-                if (!isCommitted) {
-                    Icon(
-                        Icons.Filled.ChevronRight,
-                        contentDescription = "Edit",
-                        tint = TextDisabled
-                    )
-                } else {
-                    Icon(
-                        Icons.Filled.Lock,
-                        contentDescription = "Locked",
-                        tint = AegisPurple.copy(alpha = 0.5f),
-                        modifier = Modifier.size(18.dp)
-                    )
-                }
+                Icon(
+                    Icons.Filled.ChevronRight,
+                    contentDescription = "Edit or View",
+                    tint = TextDisabled
+                )
             }
 
             if (schedule.allowedWindows.isNotEmpty()) {

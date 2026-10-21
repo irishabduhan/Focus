@@ -19,46 +19,116 @@ class ScheduleEvaluator {
 
     /**
      * Determines if an app is currently allowed to be used.
+     * Precedence:
+     * 1. Valid, explicitly scoped temporary authorization (30-minute unlock).
+     * 2. Existing committed seven-day schedule.
+     * 3. Default blocked outside allowed windows.
      *
      * @param packageName The package name of the app to check.
      * @param currentDateTime The current local date/time.
      * @param committedSchedules The list of committed app schedules.
+     * @param temporaryAuthorization Optional active 30-minute unlock authorization.
+     * @param currentTimeMillis Wall-clock time for authorization verification.
+     * @param currentElapsedRealtime Monotonic clock for tamper-resistant expiry.
      * @return An [AccessResult] describing whether the app is allowed or blocked.
      */
     fun isAppAllowed(
         packageName: String,
         currentDateTime: LocalDateTime,
-        committedSchedules: List<AppSchedule>
+        committedSchedules: List<AppSchedule>,
+        temporaryAuthorization: com.aegis.app.domain.model.TemporaryAuthorization? = null,
+        accessCycle: com.aegis.app.domain.model.AppAccessCycle? = null,
+        currentTimeMillis: Long = System.currentTimeMillis(),
+        currentElapsedRealtime: Long = android.os.SystemClock.elapsedRealtime()
     ): AccessResult {
         val schedule = committedSchedules.find { it.packageName == packageName }
-            ?: return AccessResult.NotRestricted
+        val appName = schedule?.appName ?: packageName
 
-        if (schedule.allowedWindows.isEmpty()) {
+        // If neither restricted by schedule nor configured with an enabled access cycle, it's not restricted
+        if (schedule == null && (accessCycle == null || !accessCycle.isEnabled)) {
+            return AccessResult.NotRestricted
+        }
+
+        // Precedence Rule 1: Check temporary unlock authorization (30-minute dual-approver grant)
+        if (temporaryAuthorization != null &&
+            temporaryAuthorization.isAppAuthorized(packageName, currentTimeMillis, currentElapsedRealtime)
+        ) {
+            val remainingSec = temporaryAuthorization.remainingSeconds(currentTimeMillis, currentElapsedRealtime)
+            return AccessResult.TemporarilyUnlocked(
+                appName = appName,
+                remainingSeconds = remainingSec,
+                authorizationExpiresAtMillis = temporaryAuthorization.expiresAtMillis
+            )
+        }
+
+        // Precedence Rule 2: Check if current time falls within any allowed schedule window
+        val currentDay = currentDateTime.dayOfWeek
+        val currentTime = currentDateTime.toLocalTime()
+
+        if (schedule != null && schedule.allowedWindows.isNotEmpty()) {
+            for (window in schedule.allowedWindows) {
+                if (isTimeInWindow(currentTime, currentDay, window)) {
+                    return AccessResult.Allowed(
+                        appName = appName,
+                        currentWindow = window,
+                        windowEndsAt = window.endTime
+                    )
+                }
+            }
+        }
+
+        // Precedence Rule 3: Check Block–Then–Allow Access Cycle (when outside scheduled allowed windows)
+        if (accessCycle != null && accessCycle.isEnabled) {
+            if (accessCycle.isAllowedPhaseActive(currentTimeMillis, currentElapsedRealtime)) {
+                val remainingSec = accessCycle.allowedRemainingSeconds(currentTimeMillis, currentElapsedRealtime)
+                return AccessResult.CycleAccessAllowed(
+                    appName = appName,
+                    remainingSeconds = remainingSec,
+                    expiresAtMillis = accessCycle.allowedDeadlineMillis
+                )
+            } else {
+                val reason = when (accessCycle.currentState) {
+                    com.aegis.app.domain.model.CycleAccessState.BLOCKED_WAIT -> {
+                        val remSec = accessCycle.blockedRemainingSeconds(currentTimeMillis, currentElapsedRealtime)
+                        val min = remSec / 60
+                        val sec = remSec % 60
+                        String.format("Blocked Phase: Access available in %02d:%02d", min, sec)
+                    }
+                    com.aegis.app.domain.model.CycleAccessState.RELOCKED -> {
+                        "Allowed access expired. App is relocked."
+                    }
+                    com.aegis.app.domain.model.CycleAccessState.TEMPORARILY_ALLOWED -> {
+                        "Allowed access expired. App is relocked."
+                    }
+                    else -> {
+                        "Block–Then–Allow: ${accessCycle.cycleDurationMinutes}m blocked then ${accessCycle.cycleDurationMinutes}m allowed."
+                    }
+                }
+                val nextAllowedDateTime = if (accessCycle.currentState == com.aegis.app.domain.model.CycleAccessState.BLOCKED_WAIT && accessCycle.blockedDeadlineMillis > currentTimeMillis) {
+                    val remainingMs = accessCycle.blockedDeadlineMillis - currentTimeMillis
+                    currentDateTime.plus(remainingMs, ChronoUnit.MILLIS)
+                } else null
+
+                return AccessResult.Blocked(
+                    appName = appName,
+                    reason = reason,
+                    nextAllowedTime = nextAllowedDateTime
+                )
+            }
+        }
+
+        if (schedule == null || schedule.allowedWindows.isEmpty()) {
             return AccessResult.Blocked(
-                appName = schedule.appName,
+                appName = appName,
                 reason = "No allowed time windows configured",
                 nextAllowedTime = null
             )
         }
 
-        val currentDay = currentDateTime.dayOfWeek
-        val currentTime = currentDateTime.toLocalTime()
-
-        // Check if current time falls within any allowed window
-        for (window in schedule.allowedWindows) {
-            if (isTimeInWindow(currentTime, currentDay, window)) {
-                return AccessResult.Allowed(
-                    appName = schedule.appName,
-                    currentWindow = window,
-                    windowEndsAt = window.endTime
-                )
-            }
-        }
-
-        // App is blocked - find the next allowed time
+        // App is blocked by schedule outside allowed windows - find next allowed time
         val nextAllowed = findNextAllowedTime(currentDateTime, schedule.allowedWindows)
         return AccessResult.Blocked(
-            appName = schedule.appName,
+            appName = appName,
             reason = "Outside allowed time window",
             nextAllowedTime = nextAllowed
         )
@@ -140,13 +210,21 @@ class ScheduleEvaluator {
      */
     fun getAllAppStatuses(
         currentDateTime: LocalDateTime,
-        committedSchedules: List<AppSchedule>
+        committedSchedules: List<AppSchedule>,
+        temporaryAuthorization: com.aegis.app.domain.model.TemporaryAuthorization? = null,
+        accessCycles: Map<String, com.aegis.app.domain.model.AppAccessCycle> = emptyMap(),
+        currentTimeMillis: Long = System.currentTimeMillis(),
+        currentElapsedRealtime: Long = android.os.SystemClock.elapsedRealtime()
     ): Map<String, AccessResult> {
         return committedSchedules.associate { schedule ->
             schedule.packageName to isAppAllowed(
-                schedule.packageName,
-                currentDateTime,
-                committedSchedules
+                packageName = schedule.packageName,
+                currentDateTime = currentDateTime,
+                committedSchedules = committedSchedules,
+                temporaryAuthorization = temporaryAuthorization,
+                accessCycle = accessCycles[schedule.packageName],
+                currentTimeMillis = currentTimeMillis,
+                currentElapsedRealtime = currentElapsedRealtime
             )
         }
     }
@@ -158,6 +236,20 @@ class ScheduleEvaluator {
 sealed class AccessResult {
     /** App is not restricted by any schedule. */
     data object NotRestricted : AccessResult()
+
+    /** App is unlocked temporarily via approved dual-approver grant. */
+    data class TemporarilyUnlocked(
+        val appName: String,
+        val remainingSeconds: Long,
+        val authorizationExpiresAtMillis: Long
+    ) : AccessResult()
+
+    /** App is unlocked via an active 5-Minute Access Cycle window. */
+    data class CycleAccessAllowed(
+        val appName: String,
+        val remainingSeconds: Long,
+        val expiresAtMillis: Long
+    ) : AccessResult()
 
     /** App is currently within an allowed time window. */
     data class Allowed(

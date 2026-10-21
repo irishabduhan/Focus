@@ -3,6 +3,7 @@ package com.aegis.app.enforcement
 import android.app.usage.UsageEvents
 import android.app.usage.UsageStatsManager
 import android.content.Context
+import android.util.Log
 
 /**
  * Detects the current foreground application using UsageStatsManager.
@@ -12,9 +13,16 @@ import android.content.Context
  */
 class ForegroundAppDetector(private val context: Context) {
 
+    companion object {
+        private const val TAG = "ForegroundAppDetector"
+        private const val EVENTS_QUERY_WINDOW_MS = 30_000L // 30 seconds
+        private const val STATS_QUERY_WINDOW_MS = 300_000L // 5 minutes
+    }
+
     /**
      * Gets the package name of the currently foreground application.
-     * Uses UsageEvents for the most accurate, recent foreground detection.
+     * Uses UsageEvents with an extended window, tracking activity state changes,
+     * with fallback to queryUsageStats sorted by lastTimeUsed.
      *
      * @return The package name of the foreground app, or null if detection fails.
      */
@@ -23,26 +31,68 @@ class ForegroundAppDetector(private val context: Context) {
                 as? UsageStatsManager ?: return null
 
         val endTime = System.currentTimeMillis()
-        val startTime = endTime - 5000 // Check last 5 seconds
+        val startTime = endTime - EVENTS_QUERY_WINDOW_MS
 
         val usageEvents = try {
             usageStatsManager.queryEvents(startTime, endTime)
         } catch (e: SecurityException) {
-            // Permission not granted
+            Log.e(TAG, "SecurityException querying usage events", e)
             return null
         }
 
-        var foregroundPackage: String? = null
+        var lastResumedPkg: String? = null
+        var lastResumedTime = 0L
+        var lastPausedPkg: String? = null
+        var lastPausedTime = 0L
+
         val event = UsageEvents.Event()
 
         while (usageEvents.hasNextEvent()) {
             usageEvents.getNextEvent(event)
-            if (event.eventType == UsageEvents.Event.ACTIVITY_RESUMED) {
-                foregroundPackage = event.packageName
+            when (event.eventType) {
+                UsageEvents.Event.ACTIVITY_RESUMED -> {
+                    if (event.timeStamp >= lastResumedTime) {
+                        lastResumedPkg = event.packageName
+                        lastResumedTime = event.timeStamp
+                    }
+                }
+                UsageEvents.Event.ACTIVITY_PAUSED, UsageEvents.Event.ACTIVITY_STOPPED -> {
+                    if (event.timeStamp >= lastPausedTime) {
+                        lastPausedPkg = event.packageName
+                        lastPausedTime = event.timeStamp
+                    }
+                }
             }
         }
 
-        return foregroundPackage
+        if (lastResumedPkg != null) {
+            if (lastPausedPkg != lastResumedPkg || lastResumedTime >= lastPausedTime) {
+                Log.d(TAG, "Detected foreground package via UsageEvents: $lastResumedPkg")
+                return lastResumedPkg
+            }
+        }
+
+        // Fallback: Query UsageStats over the last 5 minutes and find package with max lastTimeUsed
+        try {
+            val stats = usageStatsManager.queryUsageStats(
+                UsageStatsManager.INTERVAL_DAILY,
+                endTime - STATS_QUERY_WINDOW_MS,
+                endTime
+            )
+            if (!stats.isNullOrEmpty()) {
+                val mostRecent = stats
+                    .filter { it.lastTimeUsed > 0 }
+                    .maxByOrNull { it.lastTimeUsed }
+                if (mostRecent != null) {
+                    Log.d(TAG, "Fallback detected foreground package via queryUsageStats: ${mostRecent.packageName}")
+                    return mostRecent.packageName
+                }
+            }
+        } catch (e: SecurityException) {
+            Log.e(TAG, "SecurityException querying usage stats", e)
+        }
+
+        return null
     }
 
     /**

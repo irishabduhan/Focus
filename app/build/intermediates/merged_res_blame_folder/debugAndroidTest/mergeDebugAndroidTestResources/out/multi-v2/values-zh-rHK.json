@@ -4,7 +4,7 @@
             "outputFile": "com.aegis.app.test.app-mergeDebugAndroidTestResources-35:/values-zh-rHK/values-zh-rHK.xml",
             "map": [
                 {
-                    "source": "C:\\Users\\risha\\.gradle\\caches\\8.13\\transforms\\0f1a6c42090ffc1a3fb2113857cd44dd\\transformed\\ui-release\\res\\values-zh-rHK\\values-zh-rHK.xml",
+                    "source": "C:\\Users\\risha\\.gradle\\caches\\8.13\\transforms\\49e24e50356f18806ae5b7b448a24f00\\transformed\\ui-release\\res\\values-zh-rHK\\values-zh-rHK.xml",
                     "from": {
                         "startLines": "2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19",
                         "startColumns": "4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4",
@@ -21,7 +21,7 @@
                     }
                 },
                 {
-                    "source": "C:\\Users\\risha\\.gradle\\caches\\8.13\\transforms\\9e0b915fe38a222022b1a26724402451\\transformed\\core-1.15.0\\res\\values-zh-rHK\\values-zh-rHK.xml",
+                    "source": "C:\\Users\\risha\\.gradle\\caches\\8.13\\transforms\\6c25a6a3c4af40510f0f731f0cc735fc\\transformed\\core-1.15.0\\res\\values-zh-rHK\\values-zh-rHK.xml",
                     "from": {
                         "startLines": "2,3,4,5,6,7,8,9",
                         "startColumns": "4,4,4,4,4,4,4,4",

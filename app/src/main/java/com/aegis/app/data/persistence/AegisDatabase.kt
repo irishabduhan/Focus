@@ -14,9 +14,11 @@ import androidx.room.TypeConverters
     entities = [
         DraftScheduleEntity::class,
         CommittedScheduleEntity::class,
-        CommitmentStateEntity::class
+        CommitmentStateEntity::class,
+        TemporaryAuthorizationEntity::class,
+        AppAccessCycleEntity::class
     ],
-    version = 1,
+    version = 4,
     exportSchema = false
 )
 @TypeConverters(ScheduleConverters::class)
@@ -24,6 +26,8 @@ abstract class AegisDatabase : RoomDatabase() {
     abstract fun draftScheduleDao(): DraftScheduleDao
     abstract fun committedScheduleDao(): CommittedScheduleDao
     abstract fun commitmentStateDao(): CommitmentStateDao
+    abstract fun temporaryAuthorizationDao(): TemporaryAuthorizationDao
+    abstract fun accessCycleDao(): AccessCycleDao
 
     companion object {
         @Volatile

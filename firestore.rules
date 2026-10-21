@@ -1,0 +1,88 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Helper functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // ─── 1. UserID Reservations Collection ───
+    // Keyed by lowercase normalized UserID.
+    // Must be claimed atomically alongside profile creation.
+    match /userIds/{normalizedUserId} {
+      allow read: if isAuthenticated();
+      // Allow create only if doc does not already exist, length is 4-20 chars, and binds to caller UID
+      allow create: if isAuthenticated()
+                    && !exists(/databases/$(database)/documents/userIds/$(normalizedUserId))
+                    && request.resource.data.uid == request.auth.uid
+                    && normalizedUserId.matches('^[a-z0-9_]{4,20}$');
+      allow update, delete: if false; // UserIDs are permanent
+    }
+
+    // ─── 2. User Profiles Collection ───
+    match /users/{userId} {
+      allow read: if isAuthenticated();
+      allow create: if isOwner(userId)
+                    && request.resource.data.uid == userId
+                    && request.resource.data.normalizedUserId.matches('^[a-z0-9_]{4,20}$');
+      allow update: if isOwner(userId)
+                    && request.resource.data.uid == userId
+                    && request.resource.data.normalizedUserId == resource.data.normalizedUserId; // Cannot change UserID
+      allow delete: if false;
+
+      // Trusted Approvers subcollection for this owner
+      match /trustedApprovers/{slot} {
+        allow read: if isAuthenticated();
+        allow write: if isOwner(userId);
+      }
+
+      // Reciprocal index: which owners this user is an approver for
+      match /approvingFor/{ownerUid} {
+        allow read: if isOwner(userId);
+        allow write: if isAuthenticated();
+      }
+    }
+
+    // ─── 3. Single-Use Invitations ───
+    match /invitations/{secretHash} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && request.resource.data.ownerUid == request.auth.uid;
+      // Recipient can mark isUsed = true if not already used and unexpired
+      allow update: if isAuthenticated()
+                    && resource.data.isUsed == false
+                    && request.time.toMillis() < resource.data.expiresAt
+                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isUsed', 'usedByUid', 'usedAt'])
+                    && request.resource.data.usedByUid == request.auth.uid;
+      allow delete: if false;
+    }
+
+    // ─── 4. Unlock Requests Collection ───
+    match /unlockRequests/{requestId} {
+      allow read: if isAuthenticated() && (
+        resource.data.ownerUid == request.auth.uid ||
+        request.auth.uid in resource.data.approverUids
+      );
+
+      // Owner creates pending request with duration = 1800 and exactly 2 approvers
+      allow create: if isAuthenticated()
+                    && request.resource.data.ownerUid == request.auth.uid
+                    && request.resource.data.requestedDurationSeconds == 1800
+                    && request.resource.data.approverUids.size() == 2
+                    && request.resource.data.approverUids[0] != request.resource.data.approverUids[1]
+                    && !(request.auth.uid in request.resource.data.approverUids)
+                    && request.resource.data.status == 'PENDING';
+
+      // Updates can only be made if the user is in approverUids and request is unexpired
+      allow update: if isAuthenticated()
+                    && (request.auth.uid in resource.data.approverUids)
+                    && request.time.toMillis() < resource.data.expiresAt;
+
+      allow delete: if false;
+    }
+  }
+}

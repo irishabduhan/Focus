@@ -41,6 +41,23 @@ class TimeChangeReceiver : BroadcastReceiver() {
                         // Update last validated time
                         app.scheduleRepository.updateLastValidatedTime(currentElapsed)
                     }
+
+                    // Re-evaluate active access cycles to prevent clock manipulation from bypassing restriction
+                    val currentTime = System.currentTimeMillis()
+                    val currentElapsed = SystemClock.elapsedRealtime()
+                    val cycles = app.scheduleRepository.getAccessCyclesMapOnce()
+                    for ((_, cycle) in cycles) {
+                        if (cycle.isEnabled) {
+                            val reevaluated = app.accessCycleEngine.evaluateOnStartupOrReboot(
+                                currentCycle = cycle,
+                                currentTimeMillis = currentTime,
+                                currentElapsedRealtime = currentElapsed
+                            )
+                            if (reevaluated != cycle) {
+                                app.scheduleRepository.saveAccessCycle(reevaluated)
+                            }
+                        }
+                    }
                 } finally {
                     pendingResult.finish()
                 }
