@@ -26,14 +26,29 @@ data class CommitmentState(
         fun createNew(
             schedules: List<AppSchedule>,
             currentTimeMillis: Long,
-            currentElapsedRealtime: Long
+            currentElapsedRealtime: Long,
+            durationMs: Long = COMMITMENT_DURATION_MS
         ): CommitmentState {
+            val updatedSchedules = schedules.map { schedule ->
+                if (schedule.expiryTimeMillis > 0L) {
+                    schedule
+                } else {
+                    schedule.copy(
+                        activationTimeMillis = currentTimeMillis,
+                        activationElapsedRealtime = currentElapsedRealtime,
+                        expiryTimeMillis = currentTimeMillis + durationMs,
+                        lastValidatedElapsedRealtime = currentElapsedRealtime
+                    )
+                }
+            }
+            val maxExpiry = updatedSchedules.maxOfOrNull { it.expiryTimeMillis }
+                ?: (currentTimeMillis + durationMs)
             return CommitmentState(
                 isActive = true,
-                committedSchedules = schedules,
+                committedSchedules = updatedSchedules,
                 activationTimeMillis = currentTimeMillis,
                 activationElapsedRealtime = currentElapsedRealtime,
-                expiryTimeMillis = currentTimeMillis + COMMITMENT_DURATION_MS,
+                expiryTimeMillis = maxExpiry,
                 lastValidatedElapsedRealtime = currentElapsedRealtime
             )
         }
@@ -43,23 +58,29 @@ data class CommitmentState(
 
     /**
      * Calculate remaining time in milliseconds.
+     * Uses per-app schedules if present, taking the max active remaining duration.
      * Uses wall-clock time but guards against backward clock changes.
      */
     fun remainingTimeMillis(currentTimeMillis: Long, currentElapsedRealtime: Long): Long {
         if (!isActive) return 0L
+
+        if (committedSchedules.isNotEmpty()) {
+            val maxPerApp = committedSchedules.maxOfOrNull {
+                it.remainingTimeMillis(currentTimeMillis, currentElapsedRealtime)
+            } ?: 0L
+            if (maxPerApp > 0L || expiryTimeMillis <= 0L) {
+                return maxPerApp
+            }
+        }
 
         val wallClockRemaining = expiryTimeMillis - currentTimeMillis
 
         // If we have a valid elapsed realtime reference, use it to detect clock manipulation
         if (activationElapsedRealtime >= 0 && currentElapsedRealtime >= 0) {
             val elapsedSinceActivation = currentElapsedRealtime - activationElapsedRealtime
-            val elapsedRemaining = COMMITMENT_DURATION_MS - elapsedSinceActivation
+            val totalDuration = if (expiryTimeMillis > activationTimeMillis) expiryTimeMillis - activationTimeMillis else COMMITMENT_DURATION_MS
+            val elapsedRemaining = totalDuration - elapsedSinceActivation
 
-            // If wall clock shows less time than elapsed clock, someone may have moved
-            // the clock forward. Use the more conservative (larger) value.
-            // If wall clock shows more time, the clock may have been moved backward.
-            // Use the wall clock remaining in that case (it's the larger value, so
-            // we never silently shorten the commitment).
             return maxOf(0L, minOf(wallClockRemaining, elapsedRemaining))
         }
 
@@ -72,6 +93,9 @@ data class CommitmentState(
      */
     fun hasExpired(currentTimeMillis: Long, currentElapsedRealtime: Long): Boolean {
         if (!isActive) return true
+        if (committedSchedules.isNotEmpty()) {
+            return committedSchedules.all { it.hasExpired(currentTimeMillis, currentElapsedRealtime) }
+        }
         return remainingTimeMillis(currentTimeMillis, currentElapsedRealtime) <= 0
     }
 }

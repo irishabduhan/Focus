@@ -63,14 +63,22 @@ class CycleAppLaunchActivity : Activity() {
                 } else {
                     // Access expired or invalid - fail closed and show blocking screen
                     Toast.makeText(this@CycleAppLaunchActivity, "Access window for $appName has expired", Toast.LENGTH_LONG).show()
+                    val cdDeadline = cycle?.cooldownDeadlineMillis?.takeIf { it > 0L } ?: (cycle?.blockedDeadlineMillis ?: 0L)
                     val blockIntent = Intent(this@CycleAppLaunchActivity, BlockingActivity::class.java).apply {
                         flags = Intent.FLAG_ACTIVITY_NEW_TASK or
                                 Intent.FLAG_ACTIVITY_CLEAR_TOP or
                                 Intent.FLAG_ACTIVITY_SINGLE_TOP
                         putExtra(BlockingActivity.EXTRA_APP_NAME, appName)
                         putExtra(BlockingActivity.EXTRA_PACKAGE_NAME, targetPackage)
-                        putExtra(BlockingActivity.EXTRA_REASON, "Allowed phase has expired. Access is relocked.")
-                        putExtra(BlockingActivity.EXTRA_NEXT_ALLOWED, "Open app to start a new cycle")
+                        putExtra(BlockingActivity.EXTRA_REASON, "Access restricted. Mandatory cooldown active or waiting for launch attempt.")
+                        putExtra(BlockingActivity.EXTRA_NEXT_ALLOWED, "Launch from home screen when eligible")
+                        putExtra(BlockingActivity.EXTRA_BLOCKED_DEADLINE, cdDeadline)
+                        putExtra(BlockingActivity.EXTRA_COOLDOWN_DEADLINE, cdDeadline)
+                        putExtra(BlockingActivity.EXTRA_ALLOWED_DEADLINE, cycle?.allowedDeadlineMillis ?: 0L)
+                        putExtra(BlockingActivity.EXTRA_ALLOWED_DURATION, cycle?.allowedDurationMinutes ?: 5)
+                        putExtra(BlockingActivity.EXTRA_BLOCKED_DURATION, cycle?.blockedDurationMinutes ?: 5)
+                        putExtra(BlockingActivity.EXTRA_CYCLE_DURATION, cycle?.allowedDurationMinutes ?: 5)
+                        putExtra(BlockingActivity.EXTRA_CYCLE_STATE, cycle?.currentState?.name ?: "")
                     }
                     startActivity(blockIntent)
                 }

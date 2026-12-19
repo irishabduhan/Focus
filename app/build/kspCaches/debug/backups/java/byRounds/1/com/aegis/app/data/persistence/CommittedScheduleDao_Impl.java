@@ -34,6 +34,8 @@ public final class CommittedScheduleDao_Impl implements CommittedScheduleDao {
 
   private final EntityInsertionAdapter<CommittedScheduleEntity> __insertionAdapterOfCommittedScheduleEntity;
 
+  private final SharedSQLiteStatement __preparedStmtOfDeleteByPackage;
+
   private final SharedSQLiteStatement __preparedStmtOfDeleteAll;
 
   public CommittedScheduleDao_Impl(@NonNull final RoomDatabase __db) {
@@ -42,7 +44,7 @@ public final class CommittedScheduleDao_Impl implements CommittedScheduleDao {
       @Override
       @NonNull
       protected String createQuery() {
-        return "INSERT OR REPLACE INTO `committed_schedules` (`packageName`,`appName`,`allowedWindowsJson`) VALUES (?,?,?)";
+        return "INSERT OR REPLACE INTO `committed_schedules` (`packageName`,`appName`,`allowedWindowsJson`,`activationTimeMillis`,`activationElapsedRealtime`,`expiryTimeMillis`,`lastValidatedElapsedRealtime`) VALUES (?,?,?,?,?,?,?)";
       }
 
       @Override
@@ -51,6 +53,18 @@ public final class CommittedScheduleDao_Impl implements CommittedScheduleDao {
         statement.bindString(1, entity.getPackageName());
         statement.bindString(2, entity.getAppName());
         statement.bindString(3, entity.getAllowedWindowsJson());
+        statement.bindLong(4, entity.getActivationTimeMillis());
+        statement.bindLong(5, entity.getActivationElapsedRealtime());
+        statement.bindLong(6, entity.getExpiryTimeMillis());
+        statement.bindLong(7, entity.getLastValidatedElapsedRealtime());
+      }
+    };
+    this.__preparedStmtOfDeleteByPackage = new SharedSQLiteStatement(__db) {
+      @Override
+      @NonNull
+      public String createQuery() {
+        final String _query = "DELETE FROM committed_schedules WHERE packageName = ?";
+        return _query;
       }
     };
     this.__preparedStmtOfDeleteAll = new SharedSQLiteStatement(__db) {
@@ -61,6 +75,25 @@ public final class CommittedScheduleDao_Impl implements CommittedScheduleDao {
         return _query;
       }
     };
+  }
+
+  @Override
+  public Object insert(final CommittedScheduleEntity schedule,
+      final Continuation<? super Unit> $completion) {
+    return CoroutinesRoom.execute(__db, true, new Callable<Unit>() {
+      @Override
+      @NonNull
+      public Unit call() throws Exception {
+        __db.beginTransaction();
+        try {
+          __insertionAdapterOfCommittedScheduleEntity.insert(schedule);
+          __db.setTransactionSuccessful();
+          return Unit.INSTANCE;
+        } finally {
+          __db.endTransaction();
+        }
+      }
+    }, $completion);
   }
 
   @Override
@@ -77,6 +110,32 @@ public final class CommittedScheduleDao_Impl implements CommittedScheduleDao {
           return Unit.INSTANCE;
         } finally {
           __db.endTransaction();
+        }
+      }
+    }, $completion);
+  }
+
+  @Override
+  public Object deleteByPackage(final String packageName,
+      final Continuation<? super Unit> $completion) {
+    return CoroutinesRoom.execute(__db, true, new Callable<Unit>() {
+      @Override
+      @NonNull
+      public Unit call() throws Exception {
+        final SupportSQLiteStatement _stmt = __preparedStmtOfDeleteByPackage.acquire();
+        int _argIndex = 1;
+        _stmt.bindString(_argIndex, packageName);
+        try {
+          __db.beginTransaction();
+          try {
+            _stmt.executeUpdateDelete();
+            __db.setTransactionSuccessful();
+            return Unit.INSTANCE;
+          } finally {
+            __db.endTransaction();
+          }
+        } finally {
+          __preparedStmtOfDeleteByPackage.release(_stmt);
         }
       }
     }, $completion);
@@ -118,6 +177,10 @@ public final class CommittedScheduleDao_Impl implements CommittedScheduleDao {
           final int _cursorIndexOfPackageName = CursorUtil.getColumnIndexOrThrow(_cursor, "packageName");
           final int _cursorIndexOfAppName = CursorUtil.getColumnIndexOrThrow(_cursor, "appName");
           final int _cursorIndexOfAllowedWindowsJson = CursorUtil.getColumnIndexOrThrow(_cursor, "allowedWindowsJson");
+          final int _cursorIndexOfActivationTimeMillis = CursorUtil.getColumnIndexOrThrow(_cursor, "activationTimeMillis");
+          final int _cursorIndexOfActivationElapsedRealtime = CursorUtil.getColumnIndexOrThrow(_cursor, "activationElapsedRealtime");
+          final int _cursorIndexOfExpiryTimeMillis = CursorUtil.getColumnIndexOrThrow(_cursor, "expiryTimeMillis");
+          final int _cursorIndexOfLastValidatedElapsedRealtime = CursorUtil.getColumnIndexOrThrow(_cursor, "lastValidatedElapsedRealtime");
           final List<CommittedScheduleEntity> _result = new ArrayList<CommittedScheduleEntity>(_cursor.getCount());
           while (_cursor.moveToNext()) {
             final CommittedScheduleEntity _item;
@@ -127,7 +190,15 @@ public final class CommittedScheduleDao_Impl implements CommittedScheduleDao {
             _tmpAppName = _cursor.getString(_cursorIndexOfAppName);
             final String _tmpAllowedWindowsJson;
             _tmpAllowedWindowsJson = _cursor.getString(_cursorIndexOfAllowedWindowsJson);
-            _item = new CommittedScheduleEntity(_tmpPackageName,_tmpAppName,_tmpAllowedWindowsJson);
+            final long _tmpActivationTimeMillis;
+            _tmpActivationTimeMillis = _cursor.getLong(_cursorIndexOfActivationTimeMillis);
+            final long _tmpActivationElapsedRealtime;
+            _tmpActivationElapsedRealtime = _cursor.getLong(_cursorIndexOfActivationElapsedRealtime);
+            final long _tmpExpiryTimeMillis;
+            _tmpExpiryTimeMillis = _cursor.getLong(_cursorIndexOfExpiryTimeMillis);
+            final long _tmpLastValidatedElapsedRealtime;
+            _tmpLastValidatedElapsedRealtime = _cursor.getLong(_cursorIndexOfLastValidatedElapsedRealtime);
+            _item = new CommittedScheduleEntity(_tmpPackageName,_tmpAppName,_tmpAllowedWindowsJson,_tmpActivationTimeMillis,_tmpActivationElapsedRealtime,_tmpExpiryTimeMillis,_tmpLastValidatedElapsedRealtime);
             _result.add(_item);
           }
           return _result;
@@ -158,6 +229,10 @@ public final class CommittedScheduleDao_Impl implements CommittedScheduleDao {
           final int _cursorIndexOfPackageName = CursorUtil.getColumnIndexOrThrow(_cursor, "packageName");
           final int _cursorIndexOfAppName = CursorUtil.getColumnIndexOrThrow(_cursor, "appName");
           final int _cursorIndexOfAllowedWindowsJson = CursorUtil.getColumnIndexOrThrow(_cursor, "allowedWindowsJson");
+          final int _cursorIndexOfActivationTimeMillis = CursorUtil.getColumnIndexOrThrow(_cursor, "activationTimeMillis");
+          final int _cursorIndexOfActivationElapsedRealtime = CursorUtil.getColumnIndexOrThrow(_cursor, "activationElapsedRealtime");
+          final int _cursorIndexOfExpiryTimeMillis = CursorUtil.getColumnIndexOrThrow(_cursor, "expiryTimeMillis");
+          final int _cursorIndexOfLastValidatedElapsedRealtime = CursorUtil.getColumnIndexOrThrow(_cursor, "lastValidatedElapsedRealtime");
           final List<CommittedScheduleEntity> _result = new ArrayList<CommittedScheduleEntity>(_cursor.getCount());
           while (_cursor.moveToNext()) {
             final CommittedScheduleEntity _item;
@@ -167,7 +242,15 @@ public final class CommittedScheduleDao_Impl implements CommittedScheduleDao {
             _tmpAppName = _cursor.getString(_cursorIndexOfAppName);
             final String _tmpAllowedWindowsJson;
             _tmpAllowedWindowsJson = _cursor.getString(_cursorIndexOfAllowedWindowsJson);
-            _item = new CommittedScheduleEntity(_tmpPackageName,_tmpAppName,_tmpAllowedWindowsJson);
+            final long _tmpActivationTimeMillis;
+            _tmpActivationTimeMillis = _cursor.getLong(_cursorIndexOfActivationTimeMillis);
+            final long _tmpActivationElapsedRealtime;
+            _tmpActivationElapsedRealtime = _cursor.getLong(_cursorIndexOfActivationElapsedRealtime);
+            final long _tmpExpiryTimeMillis;
+            _tmpExpiryTimeMillis = _cursor.getLong(_cursorIndexOfExpiryTimeMillis);
+            final long _tmpLastValidatedElapsedRealtime;
+            _tmpLastValidatedElapsedRealtime = _cursor.getLong(_cursorIndexOfLastValidatedElapsedRealtime);
+            _item = new CommittedScheduleEntity(_tmpPackageName,_tmpAppName,_tmpAllowedWindowsJson,_tmpActivationTimeMillis,_tmpActivationElapsedRealtime,_tmpExpiryTimeMillis,_tmpLastValidatedElapsedRealtime);
             _result.add(_item);
           }
           return _result;
@@ -196,6 +279,10 @@ public final class CommittedScheduleDao_Impl implements CommittedScheduleDao {
           final int _cursorIndexOfPackageName = CursorUtil.getColumnIndexOrThrow(_cursor, "packageName");
           final int _cursorIndexOfAppName = CursorUtil.getColumnIndexOrThrow(_cursor, "appName");
           final int _cursorIndexOfAllowedWindowsJson = CursorUtil.getColumnIndexOrThrow(_cursor, "allowedWindowsJson");
+          final int _cursorIndexOfActivationTimeMillis = CursorUtil.getColumnIndexOrThrow(_cursor, "activationTimeMillis");
+          final int _cursorIndexOfActivationElapsedRealtime = CursorUtil.getColumnIndexOrThrow(_cursor, "activationElapsedRealtime");
+          final int _cursorIndexOfExpiryTimeMillis = CursorUtil.getColumnIndexOrThrow(_cursor, "expiryTimeMillis");
+          final int _cursorIndexOfLastValidatedElapsedRealtime = CursorUtil.getColumnIndexOrThrow(_cursor, "lastValidatedElapsedRealtime");
           final CommittedScheduleEntity _result;
           if (_cursor.moveToFirst()) {
             final String _tmpPackageName;
@@ -204,7 +291,15 @@ public final class CommittedScheduleDao_Impl implements CommittedScheduleDao {
             _tmpAppName = _cursor.getString(_cursorIndexOfAppName);
             final String _tmpAllowedWindowsJson;
             _tmpAllowedWindowsJson = _cursor.getString(_cursorIndexOfAllowedWindowsJson);
-            _result = new CommittedScheduleEntity(_tmpPackageName,_tmpAppName,_tmpAllowedWindowsJson);
+            final long _tmpActivationTimeMillis;
+            _tmpActivationTimeMillis = _cursor.getLong(_cursorIndexOfActivationTimeMillis);
+            final long _tmpActivationElapsedRealtime;
+            _tmpActivationElapsedRealtime = _cursor.getLong(_cursorIndexOfActivationElapsedRealtime);
+            final long _tmpExpiryTimeMillis;
+            _tmpExpiryTimeMillis = _cursor.getLong(_cursorIndexOfExpiryTimeMillis);
+            final long _tmpLastValidatedElapsedRealtime;
+            _tmpLastValidatedElapsedRealtime = _cursor.getLong(_cursorIndexOfLastValidatedElapsedRealtime);
+            _result = new CommittedScheduleEntity(_tmpPackageName,_tmpAppName,_tmpAllowedWindowsJson,_tmpActivationTimeMillis,_tmpActivationElapsedRealtime,_tmpExpiryTimeMillis,_tmpLastValidatedElapsedRealtime);
           } else {
             _result = null;
           }

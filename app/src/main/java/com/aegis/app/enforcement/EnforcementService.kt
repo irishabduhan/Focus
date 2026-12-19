@@ -148,7 +148,7 @@ class EnforcementService : LifecycleService() {
         Log.d(TAG, "Enforcement check: fgPkg=$foregroundPackage, isAegis=$isAegisForeground, isCommitted=$isCommitted, schedulesCount=${activeSchedules.size}")
         if (foregroundPackage == null) return
 
-        // Process Block–Then–Allow Access Cycle for the foreground app
+        // Process On-Demand Access Cycle for the foreground app
         val fgCycle = accessCycles[foregroundPackage]
         if (fgCycle != null && fgCycle.isEnabled) {
             val stepResult = app.accessCycleEngine.handleEnforcementStep(
@@ -164,14 +164,9 @@ class EnforcementService : LifecycleService() {
                 accessCycles[foregroundPackage] = stepResult.updatedCycle
                 Log.d(TAG, "Access cycle updated for $foregroundPackage: state=${stepResult.updatedCycle.currentState}, action=${stepResult.action}")
             }
-            if (stepResult.action == com.aegis.app.domain.engine.CycleAction.TRANSITION_TO_ALLOWED) {
-                val appName = activeSchedules.find { it.packageName == foregroundPackage }?.appName ?: foregroundPackage
-                val duration = stepResult.updatedCycle?.cycleDurationMinutes ?: fgCycle.cycleDurationMinutes
-                notifyAppAllowed(foregroundPackage, appName, duration)
-            }
         }
 
-        // Process background access cycles (reset RELOCKED to LOCKED_IDLE when exited, or transition to allowed in background)
+        // Process background access cycles
         for ((pkg, cycle) in accessCycles) {
             if (pkg != foregroundPackage && cycle.isEnabled) {
                 val stepResult = app.accessCycleEngine.handleEnforcementStep(
@@ -185,11 +180,10 @@ class EnforcementService : LifecycleService() {
                 if (stepResult.updatedCycle != null) {
                     repository.saveAccessCycle(stepResult.updatedCycle)
                     accessCycles[pkg] = stepResult.updatedCycle
-                }
-                if (stepResult.action == com.aegis.app.domain.engine.CycleAction.TRANSITION_TO_ALLOWED) {
-                    val appName = activeSchedules.find { it.packageName == pkg }?.appName ?: pkg
-                    val duration = stepResult.updatedCycle?.cycleDurationMinutes ?: cycle.cycleDurationMinutes
-                    notifyAppAllowed(pkg, appName, duration)
+                    if (stepResult.action == com.aegis.app.domain.engine.CycleAction.TRANSITION_TO_ALLOWED) {
+                        val appName = activeSchedules.find { it.packageName == pkg }?.appName ?: pkg
+                        notifyAppAllowed(pkg, appName, stepResult.updatedCycle.allowedDurationMinutes)
+                    }
                 }
             }
         }
@@ -212,7 +206,7 @@ class EnforcementService : LifecycleService() {
 
         when (result) {
             is AccessResult.Blocked -> {
-                // Show blocking screen
+                // Actively restrict and show blocking screen
                 Log.i(TAG, "Blocking application $foregroundPackage (${result.appName}). Reason: ${result.reason}")
                 showBlockingScreen(result, foregroundPackage)
                 updateNotification("Blocking ${result.appName}")
@@ -220,7 +214,7 @@ class EnforcementService : LifecycleService() {
             is AccessResult.CycleAccessAllowed -> {
                 val min = result.remainingSeconds / 60
                 val sec = result.remainingSeconds % 60
-                updateNotification("${result.appName} 5-min cycle active (${String.format("%02d:%02d", min, sec)} left)")
+                updateNotification("${result.appName} in use (${String.format("%02d:%02d", min, sec)} left)")
             }
             is AccessResult.TemporarilyUnlocked -> {
                 val minLeft = (result.remainingSeconds / 60) + 1
@@ -253,10 +247,15 @@ class EnforcementService : LifecycleService() {
                 result.nextAllowedTime?.format(DateTimeFormatter.ofPattern("EEE, MMM d 'at' h:mm a"))
                     ?: "No upcoming window"
             )
-            putExtra(BlockingActivity.EXTRA_BLOCKED_DEADLINE, cycle?.blockedDeadlineMillis ?: 0L)
+            val cdDeadline = cycle?.cooldownDeadlineMillis?.takeIf { it > 0L } ?: (cycle?.blockedDeadlineMillis ?: 0L)
+            putExtra(BlockingActivity.EXTRA_BLOCKED_DEADLINE, cdDeadline)
+            putExtra(BlockingActivity.EXTRA_COOLDOWN_DEADLINE, cdDeadline)
             putExtra(BlockingActivity.EXTRA_ALLOWED_DEADLINE, cycle?.allowedDeadlineMillis ?: 0L)
-            putExtra(BlockingActivity.EXTRA_CYCLE_DURATION, cycle?.cycleDurationMinutes ?: 5)
+            putExtra(BlockingActivity.EXTRA_ALLOWED_DURATION, cycle?.allowedDurationMinutes ?: 5)
+            putExtra(BlockingActivity.EXTRA_BLOCKED_DURATION, cycle?.blockedDurationMinutes ?: 5)
+            putExtra(BlockingActivity.EXTRA_CYCLE_DURATION, cycle?.allowedDurationMinutes ?: 5)
             putExtra(BlockingActivity.EXTRA_CYCLE_STATE, cycle?.currentState?.name ?: "")
+            putExtra(BlockingActivity.EXTRA_RESTRICTION_MODE, cycle?.restrictionMode?.name ?: "")
         }
         startActivity(intent)
     }

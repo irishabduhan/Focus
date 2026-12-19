@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.aegis.app.domain.engine.DraftScheduleEnforcementTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-10-21T14:20:01.700Z" hostname="RISHAB" time="0.02">
+  <properties/>
+  <testcase name="instagram with no allowed windows is blocked 24-7 in draft mode" classname="com.aegis.app.domain.engine.DraftScheduleEnforcementTest" time="0.001"/>
+  <testcase name="adding duplicate app preserves existing schedule" classname="com.aegis.app.domain.engine.DraftScheduleEnforcementTest" time="0.002"/>
+  <testcase name="instagram in draft schedules is blocked outside allowed windows" classname="com.aegis.app.domain.engine.DraftScheduleEnforcementTest" time="0.017"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

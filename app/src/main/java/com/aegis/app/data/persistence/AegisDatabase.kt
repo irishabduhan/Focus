@@ -18,7 +18,7 @@ import androidx.room.TypeConverters
         TemporaryAuthorizationEntity::class,
         AppAccessCycleEntity::class
     ],
-    version = 4,
+    version = 7,
     exportSchema = false
 )
 @TypeConverters(ScheduleConverters::class)

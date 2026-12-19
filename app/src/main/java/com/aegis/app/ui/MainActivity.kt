@@ -63,6 +63,22 @@ fun AegisApp() {
     val approverPendingRequests by viewModel.approverPendingRequests.collectAsState()
     val activeTemporaryAuth by viewModel.activeTemporaryAuthorization.collectAsState()
     val accessCycles by viewModel.accessCycles.collectAsState()
+    val isMotivationalWallpapersEnabled by viewModel.isMotivationalWallpapersEnabled.collectAsState()
+    val motivationalWallpapers by viewModel.motivationalWallpapers.collectAsState()
+
+    val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
+                viewModel.refreshPermissions()
+                viewModel.ensureEnforcementRunning()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+        }
+    }
 
     // Ensure enforcement is running
     LaunchedEffect(commitmentState, accessCycles) {
@@ -177,9 +193,15 @@ fun AegisApp() {
             }
 
             composable("app_selection") {
+                val committedPackages = commitmentState.committedSchedules
+                    .filter { it.isCommitted() }
+                    .map { it.packageName }
+                    .toSet()
+
                 AppSelectionScreen(
                     installedApps = installedApps,
                     draftSchedules = draftSchedules,
+                    committedPackages = committedPackages,
                     searchQuery = searchQuery,
                     onSearchQueryChange = viewModel::updateSearchQuery,
                     onAppSelected = viewModel::addAppToSchedule,
@@ -194,8 +216,24 @@ fun AegisApp() {
                     ScheduleEditorScreen(
                         schedule = schedule,
                         accessCycle = accessCycles[schedule.packageName],
+                        isCommitted = schedule.isCommitted(),
                         onToggleAccessCycle = { enabled ->
                             viewModel.toggleAccessCycle(schedule.packageName, enabled)
+                        },
+                        onSelectRestrictionMode = { mode ->
+                            viewModel.setRestrictionMode(schedule.packageName, mode)
+                        },
+                        onUpdateModeADurations = { block, allow ->
+                            viewModel.setModeADurations(schedule.packageName, block, allow)
+                        },
+                        onUpdateModeBDurations = { allow, block ->
+                            viewModel.setModeBDurations(schedule.packageName, allow, block)
+                        },
+                        onUpdateAllowedDuration = { allowed ->
+                            viewModel.setAllowedDuration(schedule.packageName, allowed)
+                        },
+                        onUpdateBlockedDuration = { blocked ->
+                            viewModel.setBlockedDuration(schedule.packageName, blocked)
                         },
                         onUpdateCycleDuration = { duration ->
                             viewModel.setAccessCycleDuration(schedule.packageName, duration)
@@ -231,7 +269,19 @@ fun AegisApp() {
                     permissionStatus = permissionStatus,
                     permissionManager = viewModel.getPermissionManager(),
                     onNavigateBack = { navController.popBackStack() },
-                    onRefreshPermissions = viewModel::refreshPermissions
+                    onRefreshPermissions = viewModel::refreshPermissions,
+                    onNavigateToMotivationalWallpapers = { navController.navigate("motivational_settings") }
+                )
+            }
+
+            composable("motivational_settings") {
+                MotivationalSettingsScreen(
+                    isEnabled = isMotivationalWallpapersEnabled,
+                    wallpapers = motivationalWallpapers,
+                    onToggleEnabled = viewModel::toggleMotivationalWallpapers,
+                    onAddCustomWallpaper = viewModel::addCustomMotivationalWallpaper,
+                    onDeleteCustomWallpaper = viewModel::deleteCustomMotivationalWallpaper,
+                    onNavigateBack = { navController.popBackStack() }
                 )
             }
         }

@@ -21,6 +21,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.graphics.drawable.toBitmap
 import com.aegis.app.data.apps.InstalledApp
 import com.aegis.app.domain.model.AppSchedule
@@ -31,13 +32,15 @@ import com.aegis.app.ui.theme.*
 fun AppSelectionScreen(
     installedApps: List<InstalledApp>,
     draftSchedules: List<AppSchedule>,
+    committedPackages: Set<String> = emptySet(),
     searchQuery: String,
     onSearchQueryChange: (String) -> Unit,
     onAppSelected: (InstalledApp) -> Unit,
     onAppRemoved: (String) -> Unit,
     onNavigateBack: () -> Unit
 ) {
-    val selectedPackages = draftSchedules.map { it.packageName }.toSet()
+    val selectedDraftPackages = draftSchedules.map { it.packageName }.toSet()
+    val allSelectedPackages = selectedDraftPackages + committedPackages
 
     Scaffold(
         topBar = {
@@ -90,24 +93,41 @@ fun AppSelectionScreen(
             )
 
             // Selected count
-            if (selectedPackages.isNotEmpty()) {
+            if (allSelectedPackages.isNotEmpty()) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp, vertical = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(AegisPurple.copy(alpha = 0.15f))
-                            .padding(horizontal = 10.dp, vertical = 4.dp)
-                    ) {
-                        Text(
-                            "${selectedPackages.size} selected",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = AegisPurple
-                        )
+                    if (committedPackages.isNotEmpty()) {
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(DarkSurfaceElevated)
+                                .padding(horizontal = 10.dp, vertical = 4.dp)
+                        ) {
+                            Text(
+                                "${committedPackages.size} committed",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = TextSecondary
+                            )
+                        }
+                    }
+                    if (selectedDraftPackages.isNotEmpty()) {
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(AegisPurple.copy(alpha = 0.15f))
+                                .padding(horizontal = 10.dp, vertical = 4.dp)
+                        ) {
+                            Text(
+                                "${selectedDraftPackages.size} new selected",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = AegisPurple
+                            )
+                        }
                     }
                 }
             }
@@ -119,16 +139,20 @@ fun AppSelectionScreen(
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 items(installedApps, key = { it.packageName }) { app ->
-                    val isSelected = app.packageName in selectedPackages
+                    val isCommitted = app.packageName in committedPackages
+                    val isDraftSelected = app.packageName in selectedDraftPackages
 
                     AppListItem(
                         app = app,
-                        isSelected = isSelected,
+                        isCommitted = isCommitted,
+                        isSelected = isCommitted || isDraftSelected,
                         onClick = {
-                            if (isSelected) {
-                                onAppRemoved(app.packageName)
-                            } else {
-                                onAppSelected(app)
+                            if (!isCommitted) {
+                                if (isDraftSelected) {
+                                    onAppRemoved(app.packageName)
+                                } else {
+                                    onAppSelected(app)
+                                }
                             }
                         }
                     )
@@ -158,6 +182,7 @@ fun AppSelectionScreen(
 @Composable
 fun AppListItem(
     app: InstalledApp,
+    isCommitted: Boolean,
     isSelected: Boolean,
     onClick: () -> Unit
 ) {
@@ -165,7 +190,9 @@ fun AppListItem(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(12.dp),
         colors = CardDefaults.cardColors(
-            containerColor = if (isSelected) AegisPurple.copy(alpha = 0.1f) else Color.Transparent
+            containerColor = if (isCommitted) AegisPurpleDark.copy(alpha = 0.15f)
+            else if (isSelected) AegisPurple.copy(alpha = 0.1f)
+            else Color.Transparent
         ),
         onClick = onClick
     ) {
@@ -187,13 +214,31 @@ fun AppListItem(
 
             // App name and package
             Column(Modifier.weight(1f)) {
-                Text(
-                    app.appName,
-                    style = MaterialTheme.typography.titleSmall,
-                    color = TextPrimary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        app.appName,
+                        style = MaterialTheme.typography.titleSmall,
+                        color = TextPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    if (isCommitted) {
+                        Spacer(Modifier.width(6.dp))
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(4.dp))
+                                .background(AegisPurple.copy(alpha = 0.25f))
+                                .padding(horizontal = 6.dp, vertical = 2.dp)
+                        ) {
+                            Text(
+                                "Committed",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = AegisPurpleLight,
+                                fontSize = 10.sp
+                            )
+                        }
+                    }
+                }
                 Text(
                     app.packageName,
                     style = MaterialTheme.typography.bodySmall,
@@ -204,15 +249,24 @@ fun AppListItem(
             }
 
             // Selection indicator
-            Checkbox(
-                checked = isSelected,
-                onCheckedChange = { onClick() },
-                colors = CheckboxDefaults.colors(
-                    checkedColor = AegisPurple,
-                    uncheckedColor = TextDisabled,
-                    checkmarkColor = Color.White
+            if (isCommitted) {
+                Icon(
+                    Icons.Filled.Lock,
+                    contentDescription = "Committed",
+                    tint = AegisPurpleLight,
+                    modifier = Modifier.size(20.dp)
                 )
-            )
+            } else {
+                Checkbox(
+                    checked = isSelected,
+                    onCheckedChange = { onClick() },
+                    colors = CheckboxDefaults.colors(
+                        checkedColor = AegisPurple,
+                        uncheckedColor = TextDisabled,
+                        checkmarkColor = Color.White
+                    )
+                )
+            }
         }
     }
 }

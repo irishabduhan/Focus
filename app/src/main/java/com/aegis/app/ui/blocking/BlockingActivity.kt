@@ -2,18 +2,19 @@ package com.aegis.app.ui.blocking
 
 import android.content.Intent
 import android.os.Bundle
-import android.os.SystemClock
-import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.outlined.FormatQuote
+import androidx.compose.material.icons.outlined.Shuffle
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -21,25 +22,26 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.aegis.app.AegisApplication
-import com.aegis.app.domain.model.AppAccessCycle
-import com.aegis.app.domain.model.CycleAccessState
+import com.aegis.app.data.repository.MotivationalRepository
+import com.aegis.app.domain.model.MotivationalWallpaper
 import com.aegis.app.ui.theme.*
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 
 /**
- * Full-screen blocking activity shown when a restricted app is launched.
+ * Full-screen blocking activity shown when a restricted app is launched or blocked.
  *
- * For Block–Then–Allow cycles:
- * - Phase A (BLOCKED): Displays countdown showing remaining blocked time.
- * - Phase B (ALLOWED): Transforms to allow opening the restricted app directly
- *   from this screen, while verifying active authorization.
- * - After Phase B: Reverts to relocked state and removes launch action.
+ * For On-Demand Access with Mandatory Cooldown:
+ * - During COOLDOWN: Actively blocks the app and displays remaining mandatory cooldown time.
+ *   Attempts during cooldown do not reset, shorten, or extend cooldown.
+ * - When Cooldown Completes: Prompts user to launch the app from their home screen/launcher
+ *   to start their permitted access window.
+ * - Features motivational wallpapers/quotes that shuffle on each launch attempt to encourage avoiding restricted apps.
  */
 class BlockingActivity : ComponentActivity() {
 
@@ -49,22 +51,39 @@ class BlockingActivity : ComponentActivity() {
         const val EXTRA_REASON = "reason"
         const val EXTRA_NEXT_ALLOWED = "next_allowed"
         const val EXTRA_BLOCKED_DEADLINE = "blocked_deadline"
+        const val EXTRA_COOLDOWN_DEADLINE = "cooldown_deadline"
         const val EXTRA_ALLOWED_DEADLINE = "allowed_deadline"
+        const val EXTRA_ALLOWED_DURATION = "allowed_duration"
+        const val EXTRA_BLOCKED_DURATION = "blocked_duration"
         const val EXTRA_CYCLE_DURATION = "cycle_duration"
         const val EXTRA_CYCLE_STATE = "cycle_state"
+        const val EXTRA_RESTRICTION_MODE = "restriction_mode"
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        renderContent(intent)
+    }
 
-        val appName = intent.getStringExtra(EXTRA_APP_NAME) ?: "Unknown App"
-        val packageName = intent.getStringExtra(EXTRA_PACKAGE_NAME) ?: ""
-        val initialReason = intent.getStringExtra(EXTRA_REASON) ?: "Access restricted"
-        val initialNextAllowed = intent.getStringExtra(EXTRA_NEXT_ALLOWED) ?: "Not scheduled"
-        val blockedDeadline = intent.getLongExtra(EXTRA_BLOCKED_DEADLINE, 0L)
-        val allowedDeadline = intent.getLongExtra(EXTRA_ALLOWED_DEADLINE, 0L)
-        val cycleDuration = intent.getIntExtra(EXTRA_CYCLE_DURATION, 5)
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        renderContent(intent)
+    }
+
+    private fun renderContent(sourceIntent: Intent) {
+        val appName = sourceIntent.getStringExtra(EXTRA_APP_NAME) ?: "Unknown App"
+        val packageName = sourceIntent.getStringExtra(EXTRA_PACKAGE_NAME) ?: ""
+        val initialReason = sourceIntent.getStringExtra(EXTRA_REASON) ?: "Access restricted"
+        val initialNextAllowed = sourceIntent.getStringExtra(EXTRA_NEXT_ALLOWED) ?: "Not scheduled"
+        val cooldownDeadline = sourceIntent.getLongExtra(EXTRA_COOLDOWN_DEADLINE, 0L).takeIf { it > 0L }
+            ?: sourceIntent.getLongExtra(EXTRA_BLOCKED_DEADLINE, 0L)
+        val allowedDeadline = sourceIntent.getLongExtra(EXTRA_ALLOWED_DEADLINE, 0L)
+        val allowedDuration = sourceIntent.getIntExtra(EXTRA_ALLOWED_DURATION, 5)
+        val blockedDuration = sourceIntent.getIntExtra(EXTRA_BLOCKED_DURATION, 5)
+        val cycleState = sourceIntent.getStringExtra(EXTRA_CYCLE_STATE) ?: ""
+        val restrictionMode = sourceIntent.getStringExtra(EXTRA_RESTRICTION_MODE) ?: ""
 
         setContent {
             AegisTheme {
@@ -73,38 +92,15 @@ class BlockingActivity : ComponentActivity() {
                     packageName = packageName,
                     initialReason = initialReason,
                     initialNextAllowed = initialNextAllowed,
-                    initialBlockedDeadline = blockedDeadline,
+                    initialCooldownDeadline = cooldownDeadline,
                     initialAllowedDeadline = allowedDeadline,
-                    cycleDurationMinutes = cycleDuration,
-                    onGoBack = { goToHomeScreen() },
-                    onOpenApp = { targetPkg ->
-                        launchRestrictedAppIfAuthorized(targetPkg, appName)
-                    }
+                    allowedDurationMinutes = allowedDuration,
+                    blockedDurationMinutes = blockedDuration,
+                    cycleState = cycleState,
+                    restrictionMode = restrictionMode,
+                    onGoBack = { goToHomeScreen() }
                 )
             }
-        }
-    }
-
-    private fun launchRestrictedAppIfAuthorized(targetPackage: String, appName: String) {
-        val app = application as? AegisApplication ?: return
-        val currentTime = System.currentTimeMillis()
-        val currentElapsed = SystemClock.elapsedRealtime()
-
-        val cycle = kotlinx.coroutines.runBlocking {
-            app.scheduleRepository.getAccessCycle(targetPackage)
-        }
-
-        if (cycle != null && cycle.isEnabled && cycle.isAllowedPhaseActive(currentTime, currentElapsed)) {
-            val launchIntent = packageManager.getLaunchIntentForPackage(targetPackage)
-            if (launchIntent != null) {
-                launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                startActivity(launchIntent)
-                finishAndRemoveTask()
-            } else {
-                Toast.makeText(this, "Could not open $appName", Toast.LENGTH_SHORT).show()
-            }
-        } else {
-            Toast.makeText(this, "Access window for $appName has expired", Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -129,89 +125,98 @@ fun BlockingScreen(
     packageName: String,
     initialReason: String,
     initialNextAllowed: String,
-    initialBlockedDeadline: Long,
+    initialCooldownDeadline: Long,
     initialAllowedDeadline: Long,
-    cycleDurationMinutes: Int,
-    onGoBack: () -> Unit,
-    onOpenApp: (String) -> Unit
+    allowedDurationMinutes: Int,
+    blockedDurationMinutes: Int,
+    cycleState: String,
+    restrictionMode: String = "",
+    onGoBack: () -> Unit
 ) {
-    var currentTime by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    var currentElapsed by remember { mutableLongStateOf(SystemClock.elapsedRealtime()) }
-    var currentCycleState by remember { mutableStateOf<CycleAccessState?>(null) }
-    var blockedDeadline by remember { mutableLongStateOf(initialBlockedDeadline) }
-    var allowedDeadline by remember { mutableLongStateOf(initialAllowedDeadline) }
+    val context = LocalContext.current
+    val motivationalRepo = remember { MotivationalRepository(context) }
+    val isWallpapersEnabled by motivationalRepo.isWallpapersEnabled.collectAsState()
+    var currentWallpaper by remember { mutableStateOf(motivationalRepo.getRandomWallpaper()) }
 
-    // Coroutine ticker to update time and state dynamically
+    var currentTime by remember { mutableLongStateOf(System.currentTimeMillis()) }
+
+    // Coroutine ticker to update time dynamically every second
     LaunchedEffect(packageName) {
         while (true) {
             currentTime = System.currentTimeMillis()
-            currentElapsed = SystemClock.elapsedRealtime()
             delay(1000)
         }
     }
 
-    // Determine current phase based on deadlines
-    val isCycleBlock = blockedDeadline > 0L || allowedDeadline > 0L
-    val isBlockedPhase = isCycleBlock && currentTime < blockedDeadline
-    val isAllowedPhase = isCycleBlock && currentTime >= blockedDeadline && currentTime < allowedDeadline
-    val isRelockedPhase = isCycleBlock && currentTime >= allowedDeadline
+    val isModeA = restrictionMode == "MODE_A_BLOCK_FIRST"
+    val isCycleBlock = initialCooldownDeadline > 0L
+    val isCooldownActive = isCycleBlock && currentTime < initialCooldownDeadline
+    val isCooldownComplete = isCycleBlock && currentTime >= initialCooldownDeadline
 
-    val blockedRemainingSec = if (isBlockedPhase) ((blockedDeadline - currentTime) / 1000L).coerceAtLeast(0L) else 0L
-    val allowedRemainingSec = if (isAllowedPhase) ((allowedDeadline - currentTime) / 1000L).coerceAtLeast(0L) else 0L
+    val cooldownRemainingSec = if (isCooldownActive) {
+        ((initialCooldownDeadline - currentTime) / 1000L).coerceAtLeast(0L)
+    } else 0L
 
     val accentColor = when {
-        isAllowedPhase -> AllowedGreen
-        isBlockedPhase -> BlockedRed
+        isCooldownComplete -> if (isModeA) AllowedGreen else WarningAmber
+        isCooldownActive -> BlockedRed
         else -> BlockedRed
     }
+
+    val scrollState = rememberScrollState()
 
     Box(
         modifier = Modifier
             .fillMaxSize()
             .background(
                 Brush.verticalGradient(
-                    if (isAllowedPhase) {
-                        listOf(DarkBackground, Color(0xFF0A2E1A))
-                    } else {
-                        listOf(DarkBackground, Color(0xFF1A0A2E))
-                    }
+                    listOf(
+                        if (isWallpapersEnabled) Color(currentWallpaper.gradientColorStart).copy(alpha = 0.8f) else DarkBackground,
+                        Color(0xFF0F081D)
+                    )
                 )
             ),
         contentAlignment = Alignment.Center
     ) {
         Column(
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(32.dp),
+                .fillMaxSize()
+                .verticalScroll(scrollState)
+                .padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
+            Spacer(Modifier.height(24.dp))
+
             // Icon
             Box(
                 modifier = Modifier
-                    .size(80.dp)
+                    .size(72.dp)
                     .clip(CircleShape)
                     .background(
                         Brush.radialGradient(
-                            listOf(accentColor.copy(alpha = 0.3f), Color.Transparent)
+                            listOf(accentColor.copy(alpha = 0.35f), Color.Transparent)
                         )
                     ),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
-                    imageVector = if (isAllowedPhase) Icons.Filled.LockOpen else Icons.Filled.Shield,
+                    imageVector = when {
+                        isCooldownComplete -> if (isModeA) Icons.Filled.LockOpen else Icons.Filled.HourglassEmpty
+                        else -> Icons.Filled.Shield
+                    },
                     contentDescription = null,
                     tint = accentColor,
-                    modifier = Modifier.size(48.dp)
+                    modifier = Modifier.size(44.dp)
                 )
             }
 
-            Spacer(Modifier.height(24.dp))
+            Spacer(Modifier.height(16.dp))
 
             Text(
                 text = when {
-                    isAllowedPhase -> "Access Available!"
-                    isBlockedPhase -> "Access Blocked"
+                    isCooldownComplete -> if (isModeA) "Access Available" else "Cooldown Complete"
+                    isCooldownActive -> if (isModeA) "Wait Before Access" else "Cooldown Active"
                     else -> "Access Restricted"
                 },
                 style = MaterialTheme.typography.headlineMedium,
@@ -220,7 +225,7 @@ fun BlockingScreen(
                 textAlign = TextAlign.Center
             )
 
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(4.dp))
 
             Text(
                 text = appName,
@@ -230,22 +235,36 @@ fun BlockingScreen(
                 textAlign = TextAlign.Center
             )
 
-            Spacer(Modifier.height(24.dp))
+            Spacer(Modifier.height(20.dp))
 
-            // Info card
+            // ─── Motivational Wallpaper Card (Shuffling Quote) ───
+            if (isWallpapersEnabled) {
+                MotivationalWallpaperBlockCard(
+                    wallpaper = currentWallpaper,
+                    onShuffle = {
+                        currentWallpaper = motivationalRepo.getRandomWallpaper(currentWallpaper.id)
+                    }
+                )
+                Spacer(Modifier.height(20.dp))
+            }
+
+            // ─── Info card ───
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = DarkSurface)
+                colors = CardDefaults.cardColors(containerColor = DarkSurface.copy(alpha = 0.95f))
             ) {
                 Column(
                     modifier = Modifier.padding(20.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    // Reason / Phase header
+                    // Reason header
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
-                            imageVector = if (isAllowedPhase) Icons.Filled.CheckCircle else Icons.Filled.Block,
+                            imageVector = when {
+                                isCooldownComplete -> Icons.Filled.CheckCircle
+                                else -> Icons.Filled.Block
+                            },
                             contentDescription = null,
                             tint = accentColor.copy(alpha = 0.8f),
                             modifier = Modifier.size(18.dp)
@@ -253,9 +272,8 @@ fun BlockingScreen(
                         Spacer(Modifier.width(8.dp))
                         Text(
                             text = when {
-                                isAllowedPhase -> "Phase B: Temporarily Allowed ($cycleDurationMinutes min)"
-                                isBlockedPhase -> "Phase A: Blocked ($cycleDurationMinutes min wait)"
-                                isRelockedPhase -> "Allowed phase expired. Relocked."
+                                isCooldownComplete -> if (isModeA) "Access Window Ready" else "Ready for Next Launch Attempt"
+                                isCooldownActive -> if (isModeA) "Mode A — Block First ($blockedDurationMinutes min wait)" else "Mandatory Cooldown ($blockedDurationMinutes min)"
                                 else -> initialReason
                             },
                             style = MaterialTheme.typography.bodyMedium,
@@ -264,20 +282,19 @@ fun BlockingScreen(
                         )
                     }
 
-                    Spacer(Modifier.height(16.dp))
+                    Spacer(Modifier.height(14.dp))
                     HorizontalDivider(color = DarkSurfaceVariant)
-                    Spacer(Modifier.height(16.dp))
+                    Spacer(Modifier.height(14.dp))
 
-                    // Dynamic countdown / next available display
-                    if (isBlockedPhase) {
+                    if (isCooldownActive) {
                         Text(
-                            text = "Remaining Wait Time",
+                            text = if (isModeA) "Remaining Wait Time" else "Remaining Cooldown Time",
                             style = MaterialTheme.typography.labelMedium,
                             color = TextDisabled
                         )
                         Spacer(Modifier.height(4.dp))
-                        val min = blockedRemainingSec / 60
-                        val sec = blockedRemainingSec % 60
+                        val min = cooldownRemainingSec / 60
+                        val sec = cooldownRemainingSec % 60
                         Text(
                             text = String.format("%02d:%02d", min, sec),
                             style = MaterialTheme.typography.headlineMedium,
@@ -287,30 +304,36 @@ fun BlockingScreen(
                         )
                         Spacer(Modifier.height(4.dp))
                         Text(
-                            text = "Available for $cycleDurationMinutes min when timer completes",
+                            text = if (isModeA) {
+                                "Wait for the initial block period to finish. Access will be granted automatically for $allowedDurationMinutes minutes."
+                            } else {
+                                "App remains blocked. Retrying does not reset or extend cooldown."
+                            },
                             style = MaterialTheme.typography.bodySmall,
                             color = TextSecondary,
                             textAlign = TextAlign.Center
                         )
-                    } else if (isAllowedPhase) {
+                    } else if (isCooldownComplete) {
                         Text(
-                            text = "Remaining Allowed Time",
+                            text = if (isModeA) "Access Window Ready" else "Eligible to Open",
                             style = MaterialTheme.typography.labelMedium,
                             color = TextDisabled
                         )
                         Spacer(Modifier.height(4.dp))
-                        val min = allowedRemainingSec / 60
-                        val sec = allowedRemainingSec % 60
                         Text(
-                            text = String.format("%02d:%02d", min, sec),
-                            style = MaterialTheme.typography.headlineMedium,
+                            text = if (isModeA) "Wait period completed" else "Cooldown has elapsed",
+                            style = MaterialTheme.typography.titleMedium,
                             color = AllowedGreen,
                             fontWeight = FontWeight.Bold,
                             textAlign = TextAlign.Center
                         )
                         Spacer(Modifier.height(4.dp))
                         Text(
-                            text = "App will relock automatically when timer expires",
+                            text = if (isModeA) {
+                                "Mode A has unlocked $appName for $allowedDurationMinutes minutes! Open it from your home screen."
+                            } else {
+                                "Open $appName from your home screen or app launcher to start your $allowedDurationMinutes min usage window."
+                            },
                             style = MaterialTheme.typography.bodySmall,
                             color = TextSecondary,
                             textAlign = TextAlign.Center
@@ -323,7 +346,7 @@ fun BlockingScreen(
                         )
                         Spacer(Modifier.height(4.dp))
                         Text(
-                            text = if (isRelockedPhase) "Launch app to start a new cycle" else initialNextAllowed,
+                            text = initialNextAllowed,
                             style = MaterialTheme.typography.titleMedium,
                             color = AllowedGreen,
                             fontWeight = FontWeight.SemiBold,
@@ -333,42 +356,17 @@ fun BlockingScreen(
                 }
             }
 
-            Spacer(Modifier.height(32.dp))
-
-            // Action Button: If in Phase B (Allowed), show working "Open App" button!
-            if (isAllowedPhase) {
-                Button(
-                    onClick = { onOpenApp(packageName) },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(56.dp),
-                    shape = RoundedCornerShape(16.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = AllowedGreen
-                    )
-                ) {
-                    Icon(Icons.Filled.Launch, null, Modifier.size(20.dp), tint = Color.Black)
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        "Open $appName",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = Color.Black
-                    )
-                }
-
-                Spacer(Modifier.height(12.dp))
-            }
+            Spacer(Modifier.height(24.dp))
 
             // Go to Home button
             Button(
                 onClick = onGoBack,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(56.dp),
+                    .height(54.dp),
                 shape = RoundedCornerShape(16.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = if (isAllowedPhase) DarkSurfaceElevated else AegisPurple
+                    containerColor = AegisPurple
                 )
             ) {
                 Icon(Icons.Filled.Home, null, Modifier.size(20.dp))
@@ -383,10 +381,105 @@ fun BlockingScreen(
             Spacer(Modifier.height(16.dp))
 
             Text(
-                "Protected by Aegis Block–Then–Allow Enforcement",
+                "Protected by Aegis On-Demand Access Enforcement",
                 style = MaterialTheme.typography.labelSmall,
                 color = TextDisabled
             )
+
+            Spacer(Modifier.height(24.dp))
+        }
+    }
+}
+
+@Composable
+fun MotivationalWallpaperBlockCard(
+    wallpaper: MotivationalWallpaper,
+    onShuffle: () -> Unit
+) {
+    val bgGradient = Brush.linearGradient(
+        listOf(
+            Color(wallpaper.gradientColorStart).copy(alpha = 0.9f),
+            Color(wallpaper.gradientColorEnd).copy(alpha = 0.95f)
+        )
+    )
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.Transparent)
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(bgGradient)
+                .padding(20.dp)
+        ) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Surface(
+                        color = Color.White.copy(alpha = 0.15f),
+                        shape = RoundedCornerShape(10.dp)
+                    ) {
+                        Text(
+                            text = wallpaper.category.uppercase(),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = Color.White,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 1.sp
+                        )
+                    }
+
+                    IconButton(
+                        onClick = onShuffle,
+                        modifier = Modifier.size(32.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Shuffle,
+                            contentDescription = "Shuffle Quote",
+                            tint = Color.White.copy(alpha = 0.9f),
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                }
+
+                Spacer(Modifier.height(8.dp))
+
+                Icon(
+                    imageVector = Icons.Outlined.FormatQuote,
+                    contentDescription = null,
+                    tint = Color.White.copy(alpha = 0.5f),
+                    modifier = Modifier.size(32.dp)
+                )
+
+                Spacer(Modifier.height(4.dp))
+
+                Text(
+                    text = "\"${wallpaper.quote}\"",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = Color.White,
+                    fontWeight = FontWeight.Bold,
+                    fontStyle = FontStyle.Italic,
+                    textAlign = TextAlign.Center,
+                    lineHeight = 22.sp
+                )
+
+                Spacer(Modifier.height(10.dp))
+
+                Text(
+                    text = "— ${wallpaper.author}",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = Color.White.copy(alpha = 0.85f),
+                    fontWeight = FontWeight.Medium
+                )
+            }
         }
     }
 }

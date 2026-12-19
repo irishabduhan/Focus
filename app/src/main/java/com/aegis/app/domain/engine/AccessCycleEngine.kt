@@ -3,6 +3,7 @@ package com.aegis.app.domain.engine
 import android.os.SystemClock
 import com.aegis.app.domain.model.AppAccessCycle
 import com.aegis.app.domain.model.CycleAccessState
+import com.aegis.app.domain.model.RestrictionMode
 
 /**
  * Action taken by the [AccessCycleEngine] during an enforcement check or user action.
@@ -11,17 +12,28 @@ enum class CycleAction {
     /** No state change required. */
     NONE,
 
-    /** A new Block–Then–Allow cycle has been started (launch attempt detected). Enters BLOCKED_WAIT. */
-    START_BLOCKED_PHASE,
+    /** Access granted and allowed window started. */
+    START_ALLOWED_WINDOW,
 
-    /** The blocked phase has expired and the allowed phase has begun. */
+    /** Mode B: Allowed window expired; entered mandatory cooldown. */
+    START_COOLDOWN,
+
+    /** Mode B: Mandatory cooldown elapsed; transitioning to COOLDOWN_COMPLETE_WAITING_FOR_ATTEMPT. */
+    COOLDOWN_EXPIRED_WAITING,
+
+    /** Mode A: Launch attempt entered mandatory initial block/wait phase. */
+    START_BLOCKED_PHASE,
+    START_BLOCKED_WAIT,
+
+    /** Mode A: Initial block/wait expired; automatically transitioning to allowed phase. */
     TRANSITION_TO_ALLOWED,
 
-    /** The allowed phase has expired. The app is relocked. */
-    RELOCK_EXPIRED,
+    /** Mode A: Allowed window expired; resetting to locked/idle state. */
+    RESET_TO_LOCKED,
+    END_ALLOWED_WINDOW,
 
-    /** The user has exited the relocked app; the state is reset to LOCKED_IDLE. */
-    RESET_TO_LOCKED
+    // Legacy alias
+    RELOCK_EXPIRED
 }
 
 /**
@@ -36,20 +48,18 @@ data class CycleStepResult(
 )
 
 /**
- * Core engine governing the Block–Then–Allow Access Cycle mode.
+ * Core engine governing both On-Demand Access Restriction Modes:
  *
- * For each restricted app with a configured duration D (in minutes):
+ * 1. Mode A: Block First, Then Allow
+ *    - User attempts launch -> blocked for X minutes (BLOCKED_WAIT).
+ *    - After X minutes -> automatically transitions to allowed for Y minutes (IN_USE_WINDOW).
+ *    - When Y expires -> app is blocked again (READY_TO_USE).
  *
- *   LOCKED_IDLE ──(genuine launch attempt)──> BLOCKED_WAIT (D minutes)
- *   BLOCKED_WAIT ──(D minutes expire)──> TEMPORARILY_ALLOWED (D minutes)
- *   TEMPORARILY_ALLOWED ──(D minutes expire)──> RELOCKED
- *   RELOCKED ──(app leaves foreground)──> LOCKED_IDLE
- *
- * The engine enforces:
- * - Launch attempts during BLOCKED_WAIT do NOT restart the timer.
- * - Launch attempts during TEMPORARILY_ALLOWED do NOT extend the timer.
- * - Only after a full cycle completes and the user exits can a new cycle begin.
- * - Each app has its own independent cycle.
+ * 2. Mode B: Allow First, Then Block Until the Next Attempt
+ *    - User attempts launch -> allowed immediately for X minutes (IN_USE_WINDOW).
+ *    - When X expires -> blocked for Y minutes (COOLDOWN).
+ *    - After Y expires -> remains blocked until next attempt (COOLDOWN_COMPLETE_WAITING_FOR_ATTEMPT).
+ *    - Next attempt -> grants access for X minutes and repeats cycle.
  */
 class AccessCycleEngine {
 
@@ -59,6 +69,7 @@ class AccessCycleEngine {
      * @param packageName The package name being inspected.
      * @param currentCycle The current persisted [AppAccessCycle] for this package, or null.
      * @param isForeground Whether this package is currently in the foreground.
+     * @param isAegisForeground Whether Aegis (e.g. blocking screen) is currently in the foreground.
      * @param currentTimeMillis Wall-clock time in milliseconds.
      * @param currentElapsedRealtime Monotonic clock elapsed realtime in milliseconds.
      * @return A [CycleStepResult] indicating whether the cycle state changed.
@@ -75,138 +86,363 @@ class AccessCycleEngine {
             return CycleStepResult(null, CycleAction.NONE)
         }
 
-        if (isForeground) {
-            return handleForeground(currentCycle, currentTimeMillis, currentElapsedRealtime)
-        } else {
-            return handleBackground(currentCycle, isAegisForeground, currentTimeMillis, currentElapsedRealtime)
+        return when (currentCycle.restrictionMode) {
+            RestrictionMode.MODE_A_BLOCK_FIRST -> {
+                if (isForeground) {
+                    handleForegroundModeA(currentCycle, currentTimeMillis, currentElapsedRealtime)
+                } else {
+                    handleBackgroundModeA(currentCycle, currentTimeMillis, currentElapsedRealtime)
+                }
+            }
+            RestrictionMode.MODE_B_USE_FIRST -> {
+                if (isForeground) {
+                    handleForegroundModeB(currentCycle, currentTimeMillis, currentElapsedRealtime)
+                } else {
+                    handleBackgroundModeB(currentCycle, isAegisForeground, currentTimeMillis, currentElapsedRealtime)
+                }
+            }
         }
     }
 
-    private fun handleForeground(
+    // ─────────────────────────────────────────────────────────────────────────
+    // MODE A: BLOCK FIRST, THEN ALLOW
+    // ─────────────────────────────────────────────────────────────────────────
+
+    private fun handleForegroundModeA(
         cycle: AppAccessCycle,
         currentTimeMillis: Long,
         currentElapsedRealtime: Long
     ): CycleStepResult {
-        return when (cycle.currentState) {
-            CycleAccessState.LOCKED_IDLE -> {
-                // Genuine launch attempt detected! Start BLOCKED_WAIT phase.
-                val phaseDurationMs = cycle.phaseDurationMs
-                val started = cycle.copy(
+        return when (cycle.normalizedState()) {
+            CycleAccessState.READY_TO_USE,
+            CycleAccessState.COOLDOWN_COMPLETE_WAITING_FOR_ATTEMPT -> {
+                // Launch attempt on Mode A app:
+                // Block access immediately for X minutes (BLOCKED_WAIT)
+                val xMs = cycle.modeABlockMinutes * 60L * 1000L
+                val startedBlock = cycle.copy(
                     currentState = CycleAccessState.BLOCKED_WAIT,
-                    cycleStartMillis = currentTimeMillis,
-                    cycleStartElapsedRealtime = currentElapsedRealtime,
-                    blockedDeadlineMillis = currentTimeMillis + phaseDurationMs,
-                    allowedDeadlineMillis = currentTimeMillis + (phaseDurationMs * 2),
+                    cooldownStartMillis = currentTimeMillis,
+                    cooldownDeadlineMillis = currentTimeMillis + xMs,
+                    cooldownStartElapsedRealtime = currentElapsedRealtime,
+                    blockedDeadlineMillis = currentTimeMillis + xMs,
                     blockedStartElapsedRealtime = currentElapsedRealtime,
+                    allowedStartMillis = 0L,
+                    allowedDeadlineMillis = 0L,
                     allowedStartElapsedRealtime = -1L,
-                    lastLaunchAttemptMillis = currentTimeMillis
+                    lastLaunchAttemptMillis = currentTimeMillis,
+                    cycleStartMillis = currentTimeMillis,
+                    cycleStartElapsedRealtime = currentElapsedRealtime
                 )
-                CycleStepResult(started, CycleAction.START_BLOCKED_PHASE)
+                CycleStepResult(startedBlock, CycleAction.START_BLOCKED_WAIT)
             }
 
             CycleAccessState.BLOCKED_WAIT -> {
                 if (cycle.isBlockedPhaseActive(currentTimeMillis, currentElapsedRealtime)) {
-                    // Still in blocked phase — do not restart or extend.
-                    // The blocking screen should be showing.
+                    // Still in initial block wait. App remains blocked.
+                    // Retrying does NOT reset or extend X.
                     CycleStepResult(null, CycleAction.NONE)
                 } else {
-                    // Blocked phase has expired → transition to TEMPORARILY_ALLOWED.
-                    val transitioned = cycle.copy(
-                        currentState = CycleAccessState.TEMPORARILY_ALLOWED,
+                    // Initial block wait X has elapsed!
+                    // Mode A automatically transitions to allowed phase for Y minutes.
+                    val yMs = cycle.modeAAllowMinutes * 60L * 1000L
+                    val allowed = cycle.copy(
+                        currentState = CycleAccessState.IN_USE_WINDOW,
+                        allowedStartMillis = currentTimeMillis,
+                        allowedDeadlineMillis = currentTimeMillis + yMs,
                         allowedStartElapsedRealtime = currentElapsedRealtime,
-                        // Recalculate allowed deadline from now (monotonic accuracy)
-                        allowedDeadlineMillis = currentTimeMillis + cycle.phaseDurationMs
+                        cooldownStartMillis = 0L,
+                        cooldownDeadlineMillis = 0L,
+                        cooldownStartElapsedRealtime = -1L,
+                        blockedDeadlineMillis = 0L,
+                        blockedStartElapsedRealtime = -1L,
+                        lastLaunchAttemptMillis = currentTimeMillis,
+                        lastAccessGrantMillis = currentTimeMillis,
+                        cycleStartMillis = currentTimeMillis,
+                        cycleStartElapsedRealtime = currentElapsedRealtime,
+                        windowStartMillis = currentTimeMillis,
+                        windowStartElapsedRealtime = currentElapsedRealtime,
+                        windowExpiryMillis = currentTimeMillis + yMs
                     )
-                    CycleStepResult(transitioned, CycleAction.TRANSITION_TO_ALLOWED)
+                    CycleStepResult(allowed, CycleAction.TRANSITION_TO_ALLOWED)
                 }
             }
 
-            CycleAccessState.TEMPORARILY_ALLOWED -> {
+            CycleAccessState.IN_USE_WINDOW -> {
                 if (cycle.isAllowedPhaseActive(currentTimeMillis, currentElapsedRealtime)) {
-                    // Allowed phase is still valid and running. Do not extend.
+                    // Allowed phase Y is active. Access is permitted.
                     CycleStepResult(null, CycleAction.NONE)
                 } else {
-                    // Allowed phase has expired while app is in foreground! Relock.
-                    val relocked = cycle.copy(
-                        currentState = CycleAccessState.RELOCKED
+                    // Y has expired! Block the app again and reset to READY_TO_USE.
+                    // Next attempt will trigger a new Mode A cycle (Block for X -> Allow for Y).
+                    val reset = cycle.copy(
+                        currentState = CycleAccessState.READY_TO_USE,
+                        allowedStartMillis = 0L,
+                        allowedDeadlineMillis = 0L,
+                        allowedStartElapsedRealtime = -1L,
+                        cooldownStartMillis = 0L,
+                        cooldownDeadlineMillis = 0L,
+                        cooldownStartElapsedRealtime = -1L,
+                        blockedDeadlineMillis = 0L,
+                        blockedStartElapsedRealtime = -1L,
+                        lastLaunchAttemptMillis = currentTimeMillis
                     )
-                    CycleStepResult(relocked, CycleAction.RELOCK_EXPIRED)
+                    CycleStepResult(reset, CycleAction.END_ALLOWED_WINDOW)
                 }
             }
 
-            CycleAccessState.RELOCKED -> {
-                // App is relocked and still in the foreground (blocking screen is showing).
-                CycleStepResult(null, CycleAction.NONE)
+            CycleAccessState.COOLDOWN -> {
+                // If lingering from previous mode, normalize to BLOCKED_WAIT or READY_TO_USE
+                if (cycle.isCooldownActive(currentTimeMillis, currentElapsedRealtime)) {
+                    CycleStepResult(null, CycleAction.NONE)
+                } else {
+                    val reset = cycle.copy(currentState = CycleAccessState.READY_TO_USE)
+                    CycleStepResult(reset, CycleAction.RESET_TO_LOCKED)
+                }
             }
 
-            CycleAccessState.DISABLED -> {
-                CycleStepResult(null, CycleAction.NONE)
-            }
+            CycleAccessState.DISABLED -> CycleStepResult(null, CycleAction.NONE)
+            else -> CycleStepResult(null, CycleAction.NONE)
         }
     }
 
-    private fun handleBackground(
+    private fun handleBackgroundModeA(
+        cycle: AppAccessCycle,
+        currentTimeMillis: Long,
+        currentElapsedRealtime: Long
+    ): CycleStepResult {
+        return when (cycle.normalizedState()) {
+            CycleAccessState.BLOCKED_WAIT -> {
+                if (!cycle.isBlockedPhaseActive(currentTimeMillis, currentElapsedRealtime)) {
+                    // X expired in background! Mode A automatically transitions to allowed phase.
+                    val yMs = cycle.modeAAllowMinutes * 60L * 1000L
+                    val blockEnd = if (cycle.cooldownDeadlineMillis > 0L) cycle.cooldownDeadlineMillis else currentTimeMillis
+                    val windowEnd = blockEnd + yMs
+
+                    if (currentTimeMillis < windowEnd) {
+                        // Still within the allowed window Y
+                        val elapsedInAllowed = (currentTimeMillis - blockEnd).coerceAtLeast(0L)
+                        val transition = cycle.copy(
+                            currentState = CycleAccessState.IN_USE_WINDOW,
+                            allowedStartMillis = blockEnd,
+                            allowedDeadlineMillis = windowEnd,
+                            allowedStartElapsedRealtime = currentElapsedRealtime - elapsedInAllowed,
+                            cooldownStartMillis = 0L,
+                            cooldownDeadlineMillis = 0L,
+                            cooldownStartElapsedRealtime = -1L,
+                            blockedDeadlineMillis = 0L,
+                            blockedStartElapsedRealtime = -1L,
+                            lastAccessGrantMillis = blockEnd,
+                            windowStartMillis = blockEnd,
+                            windowStartElapsedRealtime = currentElapsedRealtime - elapsedInAllowed,
+                            windowExpiryMillis = windowEnd
+                        )
+                        CycleStepResult(transition, CycleAction.TRANSITION_TO_ALLOWED)
+                    } else {
+                        // Both X and Y expired while in background. Reset to READY_TO_USE.
+                        val reset = cycle.copy(
+                            currentState = CycleAccessState.READY_TO_USE,
+                            allowedStartMillis = 0L,
+                            allowedDeadlineMillis = 0L,
+                            allowedStartElapsedRealtime = -1L,
+                            cooldownStartMillis = 0L,
+                            cooldownDeadlineMillis = 0L,
+                            cooldownStartElapsedRealtime = -1L
+                        )
+                        CycleStepResult(reset, CycleAction.RESET_TO_LOCKED)
+                    }
+                } else {
+                    CycleStepResult(null, CycleAction.NONE)
+                }
+            }
+
+            CycleAccessState.IN_USE_WINDOW -> {
+                if (!cycle.isAllowedPhaseActive(currentTimeMillis, currentElapsedRealtime)) {
+                    // Allowed phase Y expired while in background. Block app again.
+                    val reset = cycle.copy(
+                        currentState = CycleAccessState.READY_TO_USE,
+                        allowedStartMillis = 0L,
+                        allowedDeadlineMillis = 0L,
+                        allowedStartElapsedRealtime = -1L,
+                        cooldownStartMillis = 0L,
+                        cooldownDeadlineMillis = 0L,
+                        cooldownStartElapsedRealtime = -1L
+                    )
+                    CycleStepResult(reset, CycleAction.END_ALLOWED_WINDOW)
+                } else {
+                    CycleStepResult(null, CycleAction.NONE)
+                }
+            }
+
+            CycleAccessState.READY_TO_USE,
+            CycleAccessState.DISABLED -> CycleStepResult(null, CycleAction.NONE)
+            else -> CycleStepResult(null, CycleAction.NONE)
+        }
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // MODE B: ALLOW FIRST, THEN BLOCK UNTIL NEXT ATTEMPT
+    // ─────────────────────────────────────────────────────────────────────────
+
+    private fun handleForegroundModeB(
+        cycle: AppAccessCycle,
+        currentTimeMillis: Long,
+        currentElapsedRealtime: Long
+    ): CycleStepResult {
+        return when (cycle.normalizedState()) {
+            CycleAccessState.READY_TO_USE -> {
+                // Genuine launch attempt on an eligible app:
+                // 1. Allow the app to open immediately
+                // 2. Enter IN_USE_WINDOW
+                // 3. Start the X-duration timer
+                val xMs = cycle.allowedDurationMs
+                val started = cycle.copy(
+                    currentState = CycleAccessState.IN_USE_WINDOW,
+                    allowedStartMillis = currentTimeMillis,
+                    allowedDeadlineMillis = currentTimeMillis + xMs,
+                    allowedStartElapsedRealtime = currentElapsedRealtime,
+                    cooldownStartMillis = 0L,
+                    cooldownDeadlineMillis = 0L,
+                    cooldownStartElapsedRealtime = -1L,
+                    lastLaunchAttemptMillis = currentTimeMillis,
+                    lastAccessGrantMillis = currentTimeMillis,
+                    cycleStartMillis = currentTimeMillis,
+                    cycleStartElapsedRealtime = currentElapsedRealtime,
+                    windowStartMillis = currentTimeMillis,
+                    windowStartElapsedRealtime = currentElapsedRealtime,
+                    windowExpiryMillis = currentTimeMillis + xMs
+                )
+                CycleStepResult(started, CycleAction.START_ALLOWED_WINDOW)
+            }
+
+            CycleAccessState.IN_USE_WINDOW -> {
+                if (cycle.isAllowedPhaseActive(currentTimeMillis, currentElapsedRealtime)) {
+                    // App is actively permitted. Repeated checks must NOT extend or reset X.
+                    CycleStepResult(null, CycleAction.NONE)
+                } else {
+                    // X has expired while app is in foreground!
+                    // Actively restrict target app and transition to COOLDOWN.
+                    val yMs = cycle.blockedDurationMs
+                    val cooldown = cycle.copy(
+                        currentState = CycleAccessState.COOLDOWN,
+                        cooldownStartMillis = currentTimeMillis,
+                        cooldownDeadlineMillis = currentTimeMillis + yMs,
+                        cooldownStartElapsedRealtime = currentElapsedRealtime,
+                        lastLaunchAttemptMillis = currentTimeMillis,
+                        blockedDeadlineMillis = currentTimeMillis + yMs,
+                        blockedStartElapsedRealtime = currentElapsedRealtime
+                    )
+                    CycleStepResult(cooldown, CycleAction.START_COOLDOWN)
+                }
+            }
+
+            CycleAccessState.COOLDOWN -> {
+                if (cycle.isCooldownActive(currentTimeMillis, currentElapsedRealtime)) {
+                    // Still in cooldown. App remains blocked.
+                    // Retrying does NOT reset, shorten, or extend Y.
+                    val updated = if (cycle.lastLaunchAttemptMillis != currentTimeMillis) {
+                        cycle.copy(lastLaunchAttemptMillis = currentTimeMillis)
+                    } else null
+                    CycleStepResult(updated, CycleAction.NONE)
+                } else {
+                    // Cooldown has completely elapsed and user made a new launch attempt!
+                    // Grant access immediately, start new X window, enter IN_USE_WINDOW.
+                    val xMs = cycle.allowedDurationMs
+                    val nextWindow = cycle.copy(
+                        currentState = CycleAccessState.IN_USE_WINDOW,
+                        allowedStartMillis = currentTimeMillis,
+                        allowedDeadlineMillis = currentTimeMillis + xMs,
+                        allowedStartElapsedRealtime = currentElapsedRealtime,
+                        cooldownStartMillis = 0L,
+                        cooldownDeadlineMillis = 0L,
+                        cooldownStartElapsedRealtime = -1L,
+                        lastLaunchAttemptMillis = currentTimeMillis,
+                        lastAccessGrantMillis = currentTimeMillis,
+                        cycleStartMillis = currentTimeMillis,
+                        cycleStartElapsedRealtime = currentElapsedRealtime,
+                        windowStartMillis = currentTimeMillis,
+                        windowStartElapsedRealtime = currentElapsedRealtime,
+                        windowExpiryMillis = currentTimeMillis + xMs
+                    )
+                    CycleStepResult(nextWindow, CycleAction.START_ALLOWED_WINDOW)
+                }
+            }
+
+            CycleAccessState.COOLDOWN_COMPLETE_WAITING_FOR_ATTEMPT -> {
+                // New genuine attempt made after cooldown had elapsed!
+                val xMs = cycle.allowedDurationMs
+                val started = cycle.copy(
+                    currentState = CycleAccessState.IN_USE_WINDOW,
+                    allowedStartMillis = currentTimeMillis,
+                    allowedDeadlineMillis = currentTimeMillis + xMs,
+                    allowedStartElapsedRealtime = currentElapsedRealtime,
+                    cooldownStartMillis = 0L,
+                    cooldownDeadlineMillis = 0L,
+                    cooldownStartElapsedRealtime = -1L,
+                    lastLaunchAttemptMillis = currentTimeMillis,
+                    lastAccessGrantMillis = currentTimeMillis,
+                    cycleStartMillis = currentTimeMillis,
+                    cycleStartElapsedRealtime = currentElapsedRealtime,
+                    windowStartMillis = currentTimeMillis,
+                    windowStartElapsedRealtime = currentElapsedRealtime,
+                    windowExpiryMillis = currentTimeMillis + xMs
+                )
+                CycleStepResult(started, CycleAction.START_ALLOWED_WINDOW)
+            }
+
+            CycleAccessState.DISABLED -> CycleStepResult(null, CycleAction.NONE)
+            else -> CycleStepResult(null, CycleAction.NONE)
+        }
+    }
+
+    private fun handleBackgroundModeB(
         cycle: AppAccessCycle,
         isAegisForeground: Boolean,
         currentTimeMillis: Long,
         currentElapsedRealtime: Long
     ): CycleStepResult {
-        return when (cycle.currentState) {
-            CycleAccessState.RELOCKED -> {
-                // If Aegis (blocking screen) is currently in the foreground, maintain RELOCKED state
-                // so dismissing or going back does not reset the state before leaving the app
-                if (isAegisForeground) {
-                    CycleStepResult(null, CycleAction.NONE)
-                } else {
-                    // User has exited to home screen or another application. Reset to LOCKED_IDLE for the next cycle.
-                    val primed = cycle.copy(
-                        currentState = CycleAccessState.LOCKED_IDLE
-                    )
-                    CycleStepResult(primed, CycleAction.RESET_TO_LOCKED)
-                }
-            }
-
-            CycleAccessState.BLOCKED_WAIT -> {
-                // User left while blocked (went home). Check if blocked phase expired.
-                if (!cycle.isBlockedPhaseActive(currentTimeMillis, currentElapsedRealtime)) {
-                    // Blocked phase expired while user was away → transition to allowed.
-                    val transitioned = cycle.copy(
-                        currentState = CycleAccessState.TEMPORARILY_ALLOWED,
-                        allowedStartElapsedRealtime = currentElapsedRealtime,
-                        allowedDeadlineMillis = currentTimeMillis + cycle.phaseDurationMs
-                    )
-                    CycleStepResult(transitioned, CycleAction.TRANSITION_TO_ALLOWED)
-                } else {
-                    // Still in blocked phase, user just left. Keep blocking.
-                    CycleStepResult(null, CycleAction.NONE)
-                }
-            }
-
-            CycleAccessState.TEMPORARILY_ALLOWED -> {
-                // User is away during allowed phase. Check if it expired.
+        return when (cycle.normalizedState()) {
+            CycleAccessState.IN_USE_WINDOW -> {
                 if (!cycle.isAllowedPhaseActive(currentTimeMillis, currentElapsedRealtime)) {
-                    // Allowed phase expired while user was away → go to LOCKED_IDLE
-                    // (since they already left, skip RELOCKED)
-                    val primed = cycle.copy(
-                        currentState = CycleAccessState.LOCKED_IDLE
+                    val yMs = cycle.blockedDurationMs
+                    val cooldown = cycle.copy(
+                        currentState = CycleAccessState.COOLDOWN,
+                        cooldownStartMillis = currentTimeMillis,
+                        cooldownDeadlineMillis = currentTimeMillis + yMs,
+                        cooldownStartElapsedRealtime = currentElapsedRealtime,
+                        blockedDeadlineMillis = currentTimeMillis + yMs,
+                        blockedStartElapsedRealtime = currentElapsedRealtime
                     )
-                    CycleStepResult(primed, CycleAction.RESET_TO_LOCKED)
+                    CycleStepResult(cooldown, CycleAction.START_COOLDOWN)
                 } else {
                     CycleStepResult(null, CycleAction.NONE)
                 }
             }
 
-            CycleAccessState.LOCKED_IDLE,
-            CycleAccessState.DISABLED -> {
-                CycleStepResult(null, CycleAction.NONE)
+            CycleAccessState.COOLDOWN -> {
+                if (!cycle.isCooldownActive(currentTimeMillis, currentElapsedRealtime)) {
+                    // Entire Y duration has elapsed!
+                    // Transition to COOLDOWN_COMPLETE_WAITING_FOR_ATTEMPT.
+                    // Keep app inaccessible until user makes a new genuine attempt.
+                    val waiting = cycle.copy(
+                        currentState = CycleAccessState.COOLDOWN_COMPLETE_WAITING_FOR_ATTEMPT
+                    )
+                    CycleStepResult(waiting, CycleAction.COOLDOWN_EXPIRED_WAITING)
+                } else {
+                    CycleStepResult(null, CycleAction.NONE)
+                }
             }
+
+            CycleAccessState.READY_TO_USE,
+            CycleAccessState.COOLDOWN_COMPLETE_WAITING_FOR_ATTEMPT,
+            CycleAccessState.DISABLED -> CycleStepResult(null, CycleAction.NONE)
+            else -> CycleStepResult(null, CycleAction.NONE)
         }
     }
 
     /**
-     * Re-evaluates a cycle upon Aegis start or device reboot.
-     * Ensures rebooting does not grant an unintended unlock or reset an active cycle.
-     * Fails closed: if state is ambiguous, defaults to LOCKED_IDLE (blocked).
+     * Re-evaluates a cycle upon Aegis start, process recovery, or device reboot.
+     * Ensures rebooting does not grant unintended access or bypass active cooldown/block.
+     * Fails closed safely.
      */
     fun evaluateOnStartupOrReboot(
         currentCycle: AppAccessCycle,
@@ -215,57 +451,161 @@ class AccessCycleEngine {
     ): AppAccessCycle {
         if (!currentCycle.isEnabled) return currentCycle
 
-        return when (currentCycle.currentState) {
+        return when (currentCycle.restrictionMode) {
+            RestrictionMode.MODE_A_BLOCK_FIRST -> {
+                evaluateOnStartupOrRebootModeA(currentCycle, currentTimeMillis, currentElapsedRealtime)
+            }
+            RestrictionMode.MODE_B_USE_FIRST -> {
+                evaluateOnStartupOrRebootModeB(currentCycle, currentTimeMillis, currentElapsedRealtime)
+            }
+        }
+    }
+
+    private fun evaluateOnStartupOrRebootModeA(
+        currentCycle: AppAccessCycle,
+        currentTimeMillis: Long,
+        currentElapsedRealtime: Long
+    ): AppAccessCycle {
+        return when (currentCycle.normalizedState()) {
             CycleAccessState.BLOCKED_WAIT -> {
-                // Check if the blocked phase is still valid using wall-clock
-                if (currentTimeMillis < currentCycle.blockedDeadlineMillis &&
-                    currentTimeMillis >= currentCycle.cycleStartMillis
+                if (currentTimeMillis < currentCycle.cooldownDeadlineMillis &&
+                    currentTimeMillis >= currentCycle.cooldownStartMillis &&
+                    currentCycle.cooldownStartMillis > 0L
                 ) {
-                    // Still in blocked phase. Update monotonic reference.
+                    // Still in initial wait phase! Re-anchor monotonic reference safely.
+                    val elapsedInBlock = (currentTimeMillis - currentCycle.cooldownStartMillis).coerceAtLeast(0L)
                     currentCycle.copy(
-                        blockedStartElapsedRealtime = currentElapsedRealtime -
-                            (currentTimeMillis - currentCycle.cycleStartMillis)
-                    )
-                } else if (currentTimeMillis >= currentCycle.blockedDeadlineMillis &&
-                    currentTimeMillis < currentCycle.allowedDeadlineMillis
-                ) {
-                    // Blocked phase expired during downtime, now in allowed phase.
-                    // Recalculate allowed deadline with remaining time.
-                    val remainingAllowedMs = currentCycle.allowedDeadlineMillis - currentTimeMillis
-                    currentCycle.copy(
-                        currentState = CycleAccessState.TEMPORARILY_ALLOWED,
-                        allowedStartElapsedRealtime = currentElapsedRealtime,
-                        allowedDeadlineMillis = currentTimeMillis + remainingAllowedMs.coerceAtLeast(0L)
+                        currentState = CycleAccessState.BLOCKED_WAIT,
+                        cooldownStartElapsedRealtime = currentElapsedRealtime - elapsedInBlock,
+                        blockedStartElapsedRealtime = currentElapsedRealtime - elapsedInBlock
                     )
                 } else {
-                    // Full cycle expired during downtime → reset to LOCKED_IDLE
-                    currentCycle.copy(currentState = CycleAccessState.LOCKED_IDLE)
+                    // Block phase X expired during downtime.
+                    // Check if Y allowed window is still currently active.
+                    val blockEnd = currentCycle.cooldownDeadlineMillis
+                    val yMs = currentCycle.modeAAllowMinutes * 60L * 1000L
+                    val allowEnd = blockEnd + yMs
+
+                    if (currentTimeMillis < allowEnd && currentTimeMillis >= blockEnd && blockEnd > 0L) {
+                        // Recover into permitted allowed window
+                        val elapsedInAllowed = (currentTimeMillis - blockEnd).coerceAtLeast(0L)
+                        currentCycle.copy(
+                            currentState = CycleAccessState.IN_USE_WINDOW,
+                            allowedStartMillis = blockEnd,
+                            allowedDeadlineMillis = allowEnd,
+                            allowedStartElapsedRealtime = currentElapsedRealtime - elapsedInAllowed,
+                            cooldownStartMillis = 0L,
+                            cooldownDeadlineMillis = 0L,
+                            cooldownStartElapsedRealtime = -1L
+                        )
+                    } else {
+                        // Both X and Y expired during downtime. Fail closed to READY_TO_USE.
+                        currentCycle.copy(
+                            currentState = CycleAccessState.READY_TO_USE,
+                            allowedStartMillis = 0L,
+                            allowedDeadlineMillis = 0L,
+                            cooldownStartMillis = 0L,
+                            cooldownDeadlineMillis = 0L
+                        )
+                    }
                 }
             }
 
-            CycleAccessState.TEMPORARILY_ALLOWED -> {
-                // Check if allowed phase is still valid using wall-clock
+            CycleAccessState.IN_USE_WINDOW -> {
                 if (currentTimeMillis < currentCycle.allowedDeadlineMillis &&
-                    currentTimeMillis >= currentCycle.blockedDeadlineMillis
+                    currentTimeMillis >= currentCycle.allowedStartMillis &&
+                    currentCycle.allowedStartMillis > 0L
                 ) {
-                    // Still in allowed phase. Update monotonic reference.
-                    val elapsedInAllowed = currentTimeMillis - currentCycle.blockedDeadlineMillis
+                    val elapsedInAllowed = (currentTimeMillis - currentCycle.allowedStartMillis).coerceAtLeast(0L)
                     currentCycle.copy(
+                        currentState = CycleAccessState.IN_USE_WINDOW,
                         allowedStartElapsedRealtime = currentElapsedRealtime - elapsedInAllowed
                     )
                 } else {
-                    // Allowed phase expired during downtime / reboot → reset to LOCKED_IDLE
-                    currentCycle.copy(currentState = CycleAccessState.LOCKED_IDLE)
+                    // Allowed window expired during reboot. Fails closed to READY_TO_USE.
+                    currentCycle.copy(
+                        currentState = CycleAccessState.READY_TO_USE,
+                        allowedStartMillis = 0L,
+                        allowedDeadlineMillis = 0L
+                    )
                 }
             }
 
-            CycleAccessState.RELOCKED -> {
-                // Device restarted while relocked → reset to LOCKED_IDLE
-                currentCycle.copy(currentState = CycleAccessState.LOCKED_IDLE)
+            CycleAccessState.READY_TO_USE -> currentCycle.copy(currentState = CycleAccessState.READY_TO_USE)
+            CycleAccessState.DISABLED -> currentCycle
+            else -> currentCycle.copy(currentState = CycleAccessState.READY_TO_USE)
+        }
+    }
+
+    private fun evaluateOnStartupOrRebootModeB(
+        currentCycle: AppAccessCycle,
+        currentTimeMillis: Long,
+        currentElapsedRealtime: Long
+    ): AppAccessCycle {
+        return when (currentCycle.normalizedState()) {
+            CycleAccessState.IN_USE_WINDOW -> {
+                if (currentTimeMillis < currentCycle.allowedDeadlineMillis &&
+                    currentTimeMillis >= currentCycle.allowedStartMillis &&
+                    currentCycle.allowedStartMillis > 0L
+                ) {
+                    val elapsedInAllowed = (currentTimeMillis - currentCycle.allowedStartMillis).coerceAtLeast(0L)
+                    currentCycle.copy(
+                        currentState = CycleAccessState.IN_USE_WINDOW,
+                        allowedStartElapsedRealtime = currentElapsedRealtime - elapsedInAllowed
+                    )
+                } else {
+                    // Allowed window X expired during downtime/reboot.
+                    val cooldownStart = if (currentCycle.allowedDeadlineMillis > 0L) {
+                        currentCycle.allowedDeadlineMillis
+                    } else currentTimeMillis
+
+                    val cooldownEnd = cooldownStart + currentCycle.blockedDurationMs
+                    if (currentTimeMillis < cooldownEnd && currentTimeMillis >= cooldownStart) {
+                        val elapsedInCooldown = (currentTimeMillis - cooldownStart).coerceAtLeast(0L)
+                        currentCycle.copy(
+                            currentState = CycleAccessState.COOLDOWN,
+                            cooldownStartMillis = cooldownStart,
+                            cooldownDeadlineMillis = cooldownEnd,
+                            cooldownStartElapsedRealtime = currentElapsedRealtime - elapsedInCooldown,
+                            blockedDeadlineMillis = cooldownEnd,
+                            blockedStartElapsedRealtime = currentElapsedRealtime - elapsedInCooldown
+                        )
+                    } else {
+                        currentCycle.copy(
+                            currentState = CycleAccessState.COOLDOWN_COMPLETE_WAITING_FOR_ATTEMPT
+                        )
+                    }
+                }
             }
 
-            CycleAccessState.LOCKED_IDLE,
+            CycleAccessState.COOLDOWN -> {
+                if (currentTimeMillis < currentCycle.cooldownDeadlineMillis &&
+                    currentTimeMillis >= currentCycle.cooldownStartMillis &&
+                    currentCycle.cooldownStartMillis > 0L
+                ) {
+                    val elapsedInCooldown = (currentTimeMillis - currentCycle.cooldownStartMillis).coerceAtLeast(0L)
+                    currentCycle.copy(
+                        currentState = CycleAccessState.COOLDOWN,
+                        cooldownStartElapsedRealtime = currentElapsedRealtime - elapsedInCooldown,
+                        blockedStartElapsedRealtime = currentElapsedRealtime - elapsedInCooldown
+                    )
+                } else {
+                    currentCycle.copy(
+                        currentState = CycleAccessState.COOLDOWN_COMPLETE_WAITING_FOR_ATTEMPT
+                    )
+                }
+            }
+
+            CycleAccessState.COOLDOWN_COMPLETE_WAITING_FOR_ATTEMPT -> {
+                currentCycle.copy(currentState = CycleAccessState.COOLDOWN_COMPLETE_WAITING_FOR_ATTEMPT)
+            }
+
+            CycleAccessState.READY_TO_USE -> {
+                currentCycle.copy(currentState = CycleAccessState.READY_TO_USE)
+            }
+
             CycleAccessState.DISABLED -> currentCycle
+            else -> currentCycle.copy(currentState = CycleAccessState.COOLDOWN_COMPLETE_WAITING_FOR_ATTEMPT)
         }
     }
 }

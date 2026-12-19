@@ -6,6 +6,9 @@ import com.aegis.app.data.persistence.AegisDatabase
 import com.aegis.app.data.repository.ScheduleRepository
 import com.aegis.app.domain.engine.ScheduleEvaluator
 import com.aegis.app.enforcement.PermissionManager
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 /**
  * Application class for Aegis.
@@ -34,6 +37,9 @@ class AegisApplication : Application() {
     lateinit var unlockRequestRepository: com.aegis.app.data.repository.UnlockRequestRepository
         private set
 
+    lateinit var motivationalRepository: com.aegis.app.data.repository.MotivationalRepository
+        private set
+
     val scheduleEvaluator = ScheduleEvaluator()
     val accessCycleEngine = com.aegis.app.domain.engine.AccessCycleEngine()
 
@@ -55,8 +61,29 @@ class AegisApplication : Application() {
         unlockRequestRepository = com.aegis.app.data.repository.UnlockRequestRepository(
             scheduleRepository = scheduleRepository
         )
+        motivationalRepository = com.aegis.app.data.repository.MotivationalRepository(this)
 
         appListProvider = AppListProvider(this)
         permissionManager = PermissionManager(this)
+
+        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+            try {
+                val currentTime = System.currentTimeMillis()
+                val currentElapsed = android.os.SystemClock.elapsedRealtime()
+                val cycles = scheduleRepository.getAccessCyclesMapOnce()
+                for ((_, cycle) in cycles) {
+                    if (cycle.isEnabled) {
+                        val reevaluated = accessCycleEngine.evaluateOnStartupOrReboot(
+                            currentCycle = cycle,
+                            currentTimeMillis = currentTime,
+                            currentElapsedRealtime = currentElapsed
+                        )
+                        if (reevaluated != cycle) {
+                            scheduleRepository.saveAccessCycle(reevaluated)
+                        }
+                    }
+                }
+            } catch (_: Exception) {}
+        }
     }
 }

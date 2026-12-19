@@ -44,8 +44,11 @@ class ScheduleEvaluator {
         val schedule = committedSchedules.find { it.packageName == packageName }
         val appName = schedule?.appName ?: packageName
 
-        // If neither restricted by schedule nor configured with an enabled access cycle, it's not restricted
-        if (schedule == null && (accessCycle == null || !accessCycle.isEnabled)) {
+        // Check if schedule commitment is active (or legacy/test schedule without explicit timestamps)
+        val isScheduleActive = schedule != null && schedule.isCommitted(currentTimeMillis, currentElapsedRealtime)
+
+        // If neither restricted by active schedule commitment nor configured with an enabled access cycle, it's not restricted
+        if (!isScheduleActive && (accessCycle == null || !accessCycle.isEnabled)) {
             return AccessResult.NotRestricted
         }
 
@@ -77,7 +80,7 @@ class ScheduleEvaluator {
             }
         }
 
-        // Precedence Rule 3: Check Block–Then–Allow Access Cycle (when outside scheduled allowed windows)
+        // Precedence Rule 3: Check On-Demand Access Cycle with Mandatory Cooldown (when outside scheduled allowed windows)
         if (accessCycle != null && accessCycle.isEnabled) {
             if (accessCycle.isAllowedPhaseActive(currentTimeMillis, currentElapsedRealtime)) {
                 val remainingSec = accessCycle.allowedRemainingSeconds(currentTimeMillis, currentElapsedRealtime)
@@ -87,25 +90,43 @@ class ScheduleEvaluator {
                     expiresAtMillis = accessCycle.allowedDeadlineMillis
                 )
             } else {
-                val reason = when (accessCycle.currentState) {
-                    com.aegis.app.domain.model.CycleAccessState.BLOCKED_WAIT -> {
-                        val remSec = accessCycle.blockedRemainingSeconds(currentTimeMillis, currentElapsedRealtime)
+                val state = accessCycle.normalizedState()
+                val isModeA = accessCycle.restrictionMode == com.aegis.app.domain.model.RestrictionMode.MODE_A_BLOCK_FIRST
+
+                val reason = when {
+                    isModeA && state == com.aegis.app.domain.model.CycleAccessState.BLOCKED_WAIT -> {
+                        val remSec = accessCycle.cooldownRemainingSeconds(currentTimeMillis, currentElapsedRealtime)
                         val min = remSec / 60
                         val sec = remSec % 60
-                        String.format("Blocked Phase: Access available in %02d:%02d", min, sec)
+                        String.format("Wait period active: Access available in %02d:%02d", min, sec)
                     }
-                    com.aegis.app.domain.model.CycleAccessState.RELOCKED -> {
-                        "Allowed access expired. App is relocked."
+                    isModeA && state == com.aegis.app.domain.model.CycleAccessState.READY_TO_USE -> {
+                        "Mode A — Block First: Wait ${accessCycle.modeABlockMinutes}m before access is granted."
                     }
-                    com.aegis.app.domain.model.CycleAccessState.TEMPORARILY_ALLOWED -> {
-                        "Allowed access expired. App is relocked."
+                    !isModeA && state == com.aegis.app.domain.model.CycleAccessState.COOLDOWN -> {
+                        val remSec = accessCycle.cooldownRemainingSeconds(currentTimeMillis, currentElapsedRealtime)
+                        val min = remSec / 60
+                        val sec = remSec % 60
+                        String.format("Cooldown Active: Access available in %02d:%02d", min, sec)
                     }
-                    else -> {
-                        "Block–Then–Allow: ${accessCycle.cycleDurationMinutes}m blocked then ${accessCycle.cycleDurationMinutes}m allowed."
+                    !isModeA && state == com.aegis.app.domain.model.CycleAccessState.COOLDOWN_COMPLETE_WAITING_FOR_ATTEMPT -> {
+                        "Cooldown complete. Launch app to begin access window."
                     }
+                    !isModeA && state == com.aegis.app.domain.model.CycleAccessState.READY_TO_USE -> {
+                        "Ready to use. Launch app to begin access window."
+                    }
+                    state == com.aegis.app.domain.model.CycleAccessState.IN_USE_WINDOW -> {
+                        if (isModeA) "Access window expired. App is restricted."
+                        else "Allowed access expired. App is in cooldown."
+                    }
+                    else -> "Restricted by on-demand access policy."
                 }
-                val nextAllowedDateTime = if (accessCycle.currentState == com.aegis.app.domain.model.CycleAccessState.BLOCKED_WAIT && accessCycle.blockedDeadlineMillis > currentTimeMillis) {
-                    val remainingMs = accessCycle.blockedDeadlineMillis - currentTimeMillis
+
+                val hasActiveTimer = (isModeA && state == com.aegis.app.domain.model.CycleAccessState.BLOCKED_WAIT) ||
+                        (!isModeA && state == com.aegis.app.domain.model.CycleAccessState.COOLDOWN)
+
+                val nextAllowedDateTime = if (hasActiveTimer && accessCycle.cooldownDeadlineMillis > currentTimeMillis) {
+                    val remainingMs = accessCycle.cooldownDeadlineMillis - currentTimeMillis
                     currentDateTime.plus(remainingMs, ChronoUnit.MILLIS)
                 } else null
 

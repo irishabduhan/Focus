@@ -53,7 +53,13 @@ interface CommittedScheduleDao {
     suspend fun getCommittedSchedule(packageName: String): CommittedScheduleEntity?
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insert(schedule: CommittedScheduleEntity)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertAll(schedules: List<CommittedScheduleEntity>)
+
+    @Query("DELETE FROM committed_schedules WHERE packageName = :packageName")
+    suspend fun deleteByPackage(packageName: String)
 
     @Query("DELETE FROM committed_schedules")
     suspend fun deleteAll()

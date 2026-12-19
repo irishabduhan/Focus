@@ -16,6 +16,11 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import android.widget.Toast
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.aegis.app.enforcement.BatteryOptimizationStatus
 import com.aegis.app.enforcement.PermissionManager
 import com.aegis.app.ui.theme.*
 
@@ -25,9 +30,24 @@ fun SettingsScreen(
     permissionStatus: PermissionManager.PermissionStatus,
     permissionManager: PermissionManager,
     onNavigateBack: () -> Unit,
-    onRefreshPermissions: () -> Unit
+    onRefreshPermissions: () -> Unit,
+    onNavigateToMotivationalWallpapers: () -> Unit = {}
 ) {
     val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+
+    // Automatically recheck actual permissions when user returns to Aegis from Settings
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                onRefreshPermissions()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+        }
+    }
 
     Scaffold(
         topBar = {
@@ -70,7 +90,11 @@ fun SettingsScreen(
                     isGranted = permissionStatus.usageStatsGranted,
                     isCritical = true,
                     onRequest = {
-                        context.startActivity(permissionManager.getUsageStatsSettingsIntent())
+                        try {
+                            context.startActivity(permissionManager.getUsageStatsSettingsIntent())
+                        } catch (_: Exception) {
+                            Toast.makeText(context, "Unable to open Usage Access settings", Toast.LENGTH_SHORT).show()
+                        }
                     }
                 )
             }
@@ -84,21 +108,52 @@ fun SettingsScreen(
                     isGranted = permissionStatus.overlayGranted,
                     isCritical = true,
                     onRequest = {
-                        context.startActivity(permissionManager.getOverlaySettingsIntent())
+                        try {
+                            context.startActivity(permissionManager.getOverlaySettingsIntent())
+                        } catch (_: Exception) {
+                            Toast.makeText(context, "Unable to open Overlay settings", Toast.LENGTH_SHORT).show()
+                        }
                     }
                 )
             }
 
             item {
+                val batteryStatus = permissionStatus.batteryOptimizationStatus
+                val isGranted = batteryStatus == BatteryOptimizationStatus.GRANTED
+                val badgeText = when (batteryStatus) {
+                    BatteryOptimizationStatus.GRANTED -> "✓ Granted"
+                    BatteryOptimizationStatus.NOT_GRANTED -> "Not Granted"
+                    BatteryOptimizationStatus.UNABLE_TO_VERIFY -> "Unable to Verify"
+                }
+                val badgeColor = when (batteryStatus) {
+                    BatteryOptimizationStatus.GRANTED -> AllowedGreen
+                    BatteryOptimizationStatus.NOT_GRANTED -> WarningAmber
+                    BatteryOptimizationStatus.UNABLE_TO_VERIFY -> WarningAmber
+                }
+                val buttonText = when (batteryStatus) {
+                    BatteryOptimizationStatus.UNABLE_TO_VERIFY -> "Open Settings"
+                    else -> "Grant Permission"
+                }
+
                 PermissionCard(
                     title = "Battery Optimization Exemption",
                     description = "Recommended for reliable background enforcement. " +
                                 "Prevents the system from stopping the enforcement service.",
                     icon = Icons.Outlined.BatteryChargingFull,
-                    isGranted = permissionStatus.batteryOptimizationExempt,
+                    isGranted = isGranted,
                     isCritical = false,
+                    statusBadgeText = badgeText,
+                    statusBadgeColor = badgeColor,
+                    buttonText = buttonText,
                     onRequest = {
-                        context.startActivity(permissionManager.getBatteryOptimizationIntent())
+                        val launched = permissionManager.openBatteryOptimizationSettings(context)
+                        if (!launched) {
+                            Toast.makeText(
+                                context,
+                                "Unable to open battery settings automatically. Please configure battery optimization manually in device Settings.",
+                                Toast.LENGTH_LONG
+                            ).show()
+                        }
                     }
                 )
             }
@@ -125,6 +180,60 @@ fun SettingsScreen(
                     Icon(Icons.Filled.Refresh, null, Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
                     Text("Refresh Permission Status")
+                }
+            }
+
+            // ─── Motivation & Mindset Section ───
+            item {
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    "Motivation & Mindset",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = TextPrimary,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+
+            item {
+                Card(
+                    onClick = onNavigateToMotivationalWallpapers,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(containerColor = DarkSurface)
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.FormatQuote,
+                            contentDescription = null,
+                            tint = AegisPurple,
+                            modifier = Modifier.size(24.dp)
+                        )
+                        Spacer(Modifier.width(12.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                "Motivational Wallpapers",
+                                style = MaterialTheme.typography.titleSmall,
+                                color = TextPrimary,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Spacer(Modifier.height(2.dp))
+                            Text(
+                                "Configure motivational wallpapers & quotes that shuffle when restricted apps are launched",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = TextSecondary
+                            )
+                        }
+                        Icon(
+                            imageVector = Icons.Filled.ChevronRight,
+                            contentDescription = null,
+                            tint = TextSecondary
+                        )
+                    }
                 }
             }
 
@@ -290,6 +399,9 @@ fun PermissionCard(
     icon: ImageVector,
     isGranted: Boolean,
     isCritical: Boolean,
+    statusBadgeText: String? = null,
+    statusBadgeColor: Color? = null,
+    buttonText: String = "Grant Permission",
     onRequest: () -> Unit
 ) {
     Card(
@@ -323,7 +435,13 @@ fun PermissionCard(
                         color = TextPrimary
                     )
                     Spacer(Modifier.width(8.dp))
-                    if (isGranted) {
+                    if (statusBadgeText != null) {
+                        Text(
+                            statusBadgeText,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = statusBadgeColor ?: if (isGranted) AllowedGreen else WarningAmber
+                        )
+                    } else if (isGranted) {
                         Text("✓ Granted", style = MaterialTheme.typography.labelSmall, color = AllowedGreen)
                     } else if (isCritical) {
                         Text("Required", style = MaterialTheme.typography.labelSmall, color = BlockedRed)
@@ -346,7 +464,7 @@ fun PermissionCard(
                             contentColor = AegisPurple
                         )
                     ) {
-                        Text("Grant Permission")
+                        Text(buttonText)
                     }
                 }
             }

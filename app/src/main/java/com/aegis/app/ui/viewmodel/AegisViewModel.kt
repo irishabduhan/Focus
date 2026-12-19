@@ -10,6 +10,7 @@ import com.aegis.app.domain.engine.AccessResult
 import com.aegis.app.domain.engine.ScheduleEvaluator
 import com.aegis.app.domain.model.AppSchedule
 import com.aegis.app.domain.model.CommitmentState
+import com.aegis.app.domain.model.RestrictionMode
 import com.aegis.app.domain.model.TimeWindow
 import com.aegis.app.enforcement.EnforcementService
 import com.aegis.app.enforcement.PermissionManager
@@ -34,6 +35,11 @@ class AegisViewModel(application: Application) : AndroidViewModel(application) {
     private val authRepo = app.authRepository
     private val approverRepo = app.approverRepository
     private val unlockRepo = app.unlockRequestRepository
+    private val motivationalRepo = app.motivationalRepository
+
+    // ─── Motivational Wallpapers & Quotes State ───
+    val isMotivationalWallpapersEnabled = motivationalRepo.isWallpapersEnabled
+    val motivationalWallpapers = motivationalRepo.wallpapers
 
     // ─── Authentication & User Profile ───
     private val _currentUserProfile = MutableStateFlow<com.aegis.app.domain.model.UserProfile?>(null)
@@ -311,13 +317,14 @@ class AegisViewModel(application: Application) : AndroidViewModel(application) {
 
     fun addAppToSchedule(app: InstalledApp) {
         viewModelScope.launch {
-            if (commitmentState.value.isActive) {
-                _uiEvent.emit(UiEvent.Error("Cannot modify schedules during active commitment"))
+            val committed = repository.getCommittedSchedule(app.packageName)
+            if (committed != null && committed.isCommitted()) {
+                _uiEvent.emit(UiEvent.Message("${app.appName} is already committed to restrictions"))
                 return@launch
             }
             val existing = repository.getDraftSchedule(app.packageName)
             if (existing != null) {
-                _uiEvent.emit(UiEvent.Message("${app.appName} is already in restrictions"))
+                _uiEvent.emit(UiEvent.Message("${app.appName} is already selected"))
                 return@launch
             }
             val schedule = AppSchedule(
@@ -334,8 +341,9 @@ class AegisViewModel(application: Application) : AndroidViewModel(application) {
 
     fun removeAppFromSchedule(packageName: String) {
         viewModelScope.launch {
-            if (commitmentState.value.isActive) {
-                _uiEvent.emit(UiEvent.Error("Cannot modify schedules during active commitment"))
+            val committed = repository.getCommittedSchedule(packageName)
+            if (committed != null && committed.isCommitted()) {
+                _uiEvent.emit(UiEvent.Error("Cannot remove app during active commitment"))
                 return@launch
             }
             repository.removeDraftSchedule(packageName)
@@ -343,7 +351,6 @@ class AegisViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun startEditingSchedule(schedule: AppSchedule) {
-        if (commitmentState.value.isActive) return
         _editingSchedule.value = schedule
     }
 
@@ -353,8 +360,9 @@ class AegisViewModel(application: Application) : AndroidViewModel(application) {
 
     fun addTimeWindow(packageName: String, window: TimeWindow) {
         viewModelScope.launch {
-            if (commitmentState.value.isActive) {
-                _uiEvent.emit(UiEvent.Error("Cannot modify schedules during active commitment"))
+            val committed = repository.getCommittedSchedule(packageName)
+            if (committed != null && committed.isCommitted()) {
+                _uiEvent.emit(UiEvent.Error("Cannot modify time windows for an app with active commitment"))
                 return@launch
             }
             val schedule = repository.getDraftSchedule(packageName) ?: return@launch
@@ -373,8 +381,9 @@ class AegisViewModel(application: Application) : AndroidViewModel(application) {
 
     fun removeTimeWindow(packageName: String, index: Int) {
         viewModelScope.launch {
-            if (commitmentState.value.isActive) {
-                _uiEvent.emit(UiEvent.Error("Cannot modify schedules during active commitment"))
+            val committed = repository.getCommittedSchedule(packageName)
+            if (committed != null && committed.isCommitted()) {
+                _uiEvent.emit(UiEvent.Error("Cannot modify time windows for an app with active commitment"))
                 return@launch
             }
             val schedule = repository.getDraftSchedule(packageName) ?: return@launch
@@ -389,8 +398,9 @@ class AegisViewModel(application: Application) : AndroidViewModel(application) {
 
     fun updateTimeWindow(packageName: String, index: Int, window: TimeWindow) {
         viewModelScope.launch {
-            if (commitmentState.value.isActive) {
-                _uiEvent.emit(UiEvent.Error("Cannot modify schedules during active commitment"))
+            val committed = repository.getCommittedSchedule(packageName)
+            if (committed != null && committed.isCommitted()) {
+                _uiEvent.emit(UiEvent.Error("Cannot modify time windows for an app with active commitment"))
                 return@launch
             }
             val schedule = repository.getDraftSchedule(packageName) ?: return@launch
@@ -498,11 +508,11 @@ class AegisViewModel(application: Application) : AndroidViewModel(application) {
 
     private fun updateAppStatuses() {
         val state = commitmentState.value
-        val schedules = if (state.isActive) state.committedSchedules else draftSchedules.value
-        if (schedules.isNotEmpty()) {
+        val allSchedules = (state.committedSchedules + draftSchedules.value).distinctBy { it.packageName }
+        if (allSchedules.isNotEmpty()) {
             _appStatuses.value = evaluator.getAllAppStatuses(
                 currentDateTime = LocalDateTime.now(),
-                committedSchedules = schedules,
+                committedSchedules = allSchedules,
                 temporaryAuthorization = activeTemporaryAuthorization.value,
                 accessCycles = accessCycles.value,
                 currentTimeMillis = System.currentTimeMillis(),
@@ -514,14 +524,19 @@ class AegisViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /**
-     * Toggles Block–Then–Allow Access Cycle mode for a specific app package.
+     * Toggles On-Demand Access Cycle mode for a specific app package.
      */
     fun toggleAccessCycle(packageName: String, isEnabled: Boolean) {
         viewModelScope.launch {
+            val committed = repository.getCommittedSchedule(packageName)
+            if (committed != null && committed.isCommitted()) {
+                _uiEvent.emit(UiEvent.Error("Cannot modify settings for an app during active commitment"))
+                return@launch
+            }
             try {
                 repository.setAccessCycleEnabled(packageName, isEnabled)
                 val statusText = if (isEnabled) "enabled" else "disabled"
-                _uiEvent.emit(UiEvent.Message("Block–Then–Allow Cycle $statusText"))
+                _uiEvent.emit(UiEvent.Message("On-Demand Access $statusText"))
                 if (isEnabled) {
                     ensureEnforcementRunning()
                 }
@@ -532,21 +547,124 @@ class AegisViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /**
-     * Sets the customizable duration D in minutes (1–60) for an app's Block–Then–Allow cycle.
+     * Updates the restriction mode for a package (Mode A vs Mode B).
      */
-    fun setAccessCycleDuration(packageName: String, durationMinutes: Int) {
+    fun setRestrictionMode(packageName: String, mode: RestrictionMode) {
         viewModelScope.launch {
+            val committed = repository.getCommittedSchedule(packageName)
+            if (committed != null && committed.isCommitted()) {
+                _uiEvent.emit(UiEvent.Error("Cannot modify restriction mode for an app during active commitment"))
+                return@launch
+            }
             try {
-                val clamped = durationMinutes.coerceIn(
-                    com.aegis.app.domain.model.AppAccessCycle.MIN_DURATION_MINUTES,
-                    com.aegis.app.domain.model.AppAccessCycle.MAX_DURATION_MINUTES
-                )
-                repository.setAccessCycleDuration(packageName, clamped)
-                _uiEvent.emit(UiEvent.Message("Duration set: $clamped min blocked / $clamped min allowed"))
+                repository.setRestrictionMode(packageName, mode)
+                _uiEvent.emit(UiEvent.Message("Switched to ${mode.displayName}"))
             } catch (e: Exception) {
-                _uiEvent.emit(UiEvent.Error("Failed to update cycle duration: ${e.message}"))
+                _uiEvent.emit(UiEvent.Error("Failed to update restriction mode: ${e.message}"))
             }
         }
+    }
+
+    /**
+     * Sets Mode A durations: X (Wait/Block) and Y (Access/Allow).
+     */
+    fun setModeADurations(packageName: String, blockMinutes: Int, allowMinutes: Int) {
+        viewModelScope.launch {
+            val committed = repository.getCommittedSchedule(packageName)
+            if (committed != null && committed.isCommitted()) {
+                _uiEvent.emit(UiEvent.Error("Cannot modify durations for an app during active commitment"))
+                return@launch
+            }
+            try {
+                repository.setModeADurations(packageName, blockMinutes, allowMinutes)
+                _uiEvent.emit(UiEvent.Message("Mode A updated: $blockMinutes min wait / $allowMinutes min access"))
+            } catch (e: Exception) {
+                _uiEvent.emit(UiEvent.Error("Failed to update Mode A durations: ${e.message}"))
+            }
+        }
+    }
+
+    /**
+     * Sets Mode B durations: X (Usage/Allow) and Y (Cooldown/Block).
+     */
+    fun setModeBDurations(packageName: String, allowMinutes: Int, blockMinutes: Int) {
+        viewModelScope.launch {
+            val committed = repository.getCommittedSchedule(packageName)
+            if (committed != null && committed.isCommitted()) {
+                _uiEvent.emit(UiEvent.Error("Cannot modify durations for an app during active commitment"))
+                return@launch
+            }
+            try {
+                repository.setModeBDurations(packageName, allowMinutes, blockMinutes)
+                _uiEvent.emit(UiEvent.Message("Mode B updated: $allowMinutes min access / $blockMinutes min cooldown"))
+            } catch (e: Exception) {
+                _uiEvent.emit(UiEvent.Error("Failed to update Mode B durations: ${e.message}"))
+            }
+        }
+    }
+
+    /**
+     * Sets independent X (allowed) and Y (blocked/cooldown) durations in minutes.
+     */
+    fun setAccessCycleDurations(packageName: String, allowedMinutes: Int, blockedMinutes: Int) {
+        viewModelScope.launch {
+            val committed = repository.getCommittedSchedule(packageName)
+            if (committed != null && committed.isCommitted()) {
+                _uiEvent.emit(UiEvent.Error("Cannot modify durations for an app during active commitment"))
+                return@launch
+            }
+            try {
+                repository.setAccessCycleDurations(packageName, allowedMinutes, blockedMinutes)
+                _uiEvent.emit(UiEvent.Message("Configured: $allowedMinutes min allowed / $blockedMinutes min cooldown"))
+            } catch (e: Exception) {
+                _uiEvent.emit(UiEvent.Error("Failed to update cycle durations: ${e.message}"))
+            }
+        }
+    }
+
+    /**
+     * Sets allowed duration X in minutes.
+     */
+    fun setAllowedDuration(packageName: String, allowedMinutes: Int) {
+        viewModelScope.launch {
+            val committed = repository.getCommittedSchedule(packageName)
+            if (committed != null && committed.isCommitted()) {
+                _uiEvent.emit(UiEvent.Error("Cannot modify duration for an app during active commitment"))
+                return@launch
+            }
+            try {
+                repository.setAllowedDuration(packageName, allowedMinutes)
+                _uiEvent.emit(UiEvent.Message("Allowed duration set to $allowedMinutes min"))
+            } catch (e: Exception) {
+                _uiEvent.emit(UiEvent.Error("Failed to update allowed duration: ${e.message}"))
+            }
+        }
+    }
+
+    /**
+     * Sets blocked/cooldown duration Y in minutes.
+     */
+    fun setBlockedDuration(packageName: String, blockedMinutes: Int) {
+        viewModelScope.launch {
+            val committed = repository.getCommittedSchedule(packageName)
+            if (committed != null && committed.isCommitted()) {
+                _uiEvent.emit(UiEvent.Error("Cannot modify duration for an app during active commitment"))
+                return@launch
+            }
+            try {
+                repository.setBlockedDuration(packageName, blockedMinutes)
+                _uiEvent.emit(UiEvent.Message("Cooldown duration set to $blockedMinutes min"))
+            } catch (e: Exception) {
+                _uiEvent.emit(UiEvent.Error("Failed to update cooldown duration: ${e.message}"))
+            }
+        }
+    }
+
+    /**
+     * Sets duration for both phases (legacy).
+     */
+    fun setAccessCycleDuration(packageName: String, durationMinutes: Int) {
+        setAccessCycleDurations(packageName, durationMinutes, durationMinutes)
     }
 
     /**
@@ -564,6 +682,32 @@ class AegisViewModel(application: Application) : AndroidViewModel(application) {
             }
         }
     }
+
+    // ─── Motivational Wallpapers & Quotes Methods ───
+    fun toggleMotivationalWallpapers(enabled: Boolean) {
+        motivationalRepo.setWallpapersEnabled(enabled)
+        val status = if (enabled) "enabled" else "disabled"
+        viewModelScope.launch {
+            _uiEvent.emit(UiEvent.Message("Motivational wallpapers $status"))
+        }
+    }
+
+    fun addCustomMotivationalWallpaper(quote: String, author: String = "My Note", category: String = "Personal") {
+        if (quote.isBlank()) return
+        motivationalRepo.addCustomWallpaper(quote, author, category)
+        viewModelScope.launch {
+            _uiEvent.emit(UiEvent.Message("Motivational quote added!"))
+        }
+    }
+
+    fun deleteCustomMotivationalWallpaper(id: String) {
+        motivationalRepo.deleteCustomWallpaper(id)
+        viewModelScope.launch {
+            _uiEvent.emit(UiEvent.Message("Custom quote removed"))
+        }
+    }
+
+    fun getRandomMotivationalWallpaper(excludeId: String? = null) = motivationalRepo.getRandomWallpaper(excludeId)
 }
 
 sealed class UiEvent {

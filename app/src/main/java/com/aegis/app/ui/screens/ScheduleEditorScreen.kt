@@ -19,7 +19,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.aegis.app.domain.model.AppSchedule
+import com.aegis.app.domain.model.CycleAccessState
+import com.aegis.app.domain.model.RestrictionMode
 import com.aegis.app.domain.model.TimeWindow
 import com.aegis.app.ui.theme.*
 import java.time.DayOfWeek
@@ -30,7 +33,13 @@ import java.time.LocalTime
 fun ScheduleEditorScreen(
     schedule: AppSchedule,
     accessCycle: com.aegis.app.domain.model.AppAccessCycle? = null,
+    isCommitted: Boolean = schedule.isCommitted(),
     onToggleAccessCycle: (Boolean) -> Unit = {},
+    onSelectRestrictionMode: (RestrictionMode) -> Unit = {},
+    onUpdateModeADurations: (Int, Int) -> Unit = { _, _ -> },
+    onUpdateModeBDurations: (Int, Int) -> Unit = { _, _ -> },
+    onUpdateAllowedDuration: (Int) -> Unit = {},
+    onUpdateBlockedDuration: (Int) -> Unit = {},
     onUpdateCycleDuration: (Int) -> Unit = {},
     onAddWindow: (TimeWindow) -> Unit,
     onRemoveWindow: (Int) -> Unit,
@@ -45,7 +54,7 @@ fun ScheduleEditorScreen(
             TopAppBar(
                 title = {
                     Column {
-                        Text("Edit Schedule", style = MaterialTheme.typography.titleLarge)
+                        Text(if (isCommitted) "Committed Schedule" else "Edit Schedule", style = MaterialTheme.typography.titleLarge)
                         Text(
                             schedule.appName,
                             style = MaterialTheme.typography.bodySmall,
@@ -63,12 +72,14 @@ fun ScheduleEditorScreen(
         },
         containerColor = DarkBackground,
         floatingActionButton = {
-            FloatingActionButton(
-                onClick = { showAddDialog = true },
-                containerColor = AegisPurple,
-                contentColor = Color.White
-            ) {
-                Icon(Icons.Filled.Add, "Add time window")
+            if (!isCommitted) {
+                FloatingActionButton(
+                    onClick = { showAddDialog = true },
+                    containerColor = AegisPurple,
+                    contentColor = Color.White
+                ) {
+                    Icon(Icons.Filled.Add, "Add time window")
+                }
             }
         }
     ) { padding ->
@@ -80,12 +91,47 @@ fun ScheduleEditorScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
             contentPadding = PaddingValues(bottom = 80.dp, top = 8.dp)
         ) {
-            // Block–Then–Allow Access Cycle Card
+            if (isCommitted) {
+                item {
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(16.dp),
+                        colors = CardDefaults.cardColors(containerColor = AegisPurple.copy(alpha = 0.15f))
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(16.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(Icons.Filled.Lock, null, tint = AegisPurpleLight, modifier = Modifier.size(24.dp))
+                            Spacer(Modifier.width(12.dp))
+                            Column {
+                                Text(
+                                    "Active 7-Day Commitment",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = AegisPurpleLight
+                                )
+                                Text(
+                                    "Settings for this app are locked until its commitment expires.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = TextSecondary
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+            // On-Demand Access Cycle Card
             item {
                 AccessCycleCard(
                     appName = schedule.appName,
                     accessCycle = accessCycle,
                     onToggle = onToggleAccessCycle,
+                    onSelectMode = onSelectRestrictionMode,
+                    onUpdateModeADurations = onUpdateModeADurations,
+                    onUpdateModeBDurations = onUpdateModeBDurations,
+                    onUpdateAllowedDuration = onUpdateAllowedDuration,
+                    onUpdateBlockedDuration = onUpdateBlockedDuration,
                     onUpdateDuration = onUpdateCycleDuration
                 )
             }
@@ -634,50 +680,81 @@ fun AccessCycleCard(
     appName: String,
     accessCycle: com.aegis.app.domain.model.AppAccessCycle?,
     onToggle: (Boolean) -> Unit,
-    onUpdateDuration: (Int) -> Unit
+    onSelectMode: (RestrictionMode) -> Unit = {},
+    onUpdateModeADurations: (Int, Int) -> Unit = { _, _ -> },
+    onUpdateModeBDurations: (Int, Int) -> Unit = { _, _ -> },
+    onUpdateAllowedDuration: (Int) -> Unit = {},
+    onUpdateBlockedDuration: (Int) -> Unit = {},
+    onUpdateDuration: (Int) -> Unit = {}
 ) {
     val isEnabled = accessCycle?.isEnabled == true
-    val currentDuration = accessCycle?.cycleDurationMinutes ?: 5
+    val activeMode = accessCycle?.restrictionMode ?: RestrictionMode.MODE_B_USE_FIRST
+
+    var modeABlock by remember(accessCycle?.modeABlockMinutes) {
+        mutableIntStateOf(accessCycle?.modeABlockMinutes ?: 5)
+    }
+    var modeAAllow by remember(accessCycle?.modeAAllowMinutes) {
+        mutableIntStateOf(accessCycle?.modeAAllowMinutes ?: 5)
+    }
+    var modeBAllow by remember(accessCycle?.modeBAllowMinutes) {
+        mutableIntStateOf(accessCycle?.modeBAllowMinutes ?: 2)
+    }
+    var modeBBlock by remember(accessCycle?.modeBBlockMinutes) {
+        mutableIntStateOf(accessCycle?.modeBBlockMinutes ?: 5)
+    }
+
     var currentTime by remember { mutableLongStateOf(System.currentTimeMillis()) }
     var currentElapsed by remember { mutableLongStateOf(android.os.SystemClock.elapsedRealtime()) }
 
-    // Live ticker for countdown display while cycle is in an active countdown phase
+    // Live ticker for countdown display while cycle is active
     LaunchedEffect(isEnabled, accessCycle?.currentState) {
-        while (isEnabled && (accessCycle?.currentState == com.aegis.app.domain.model.CycleAccessState.BLOCKED_WAIT ||
-                accessCycle?.currentState == com.aegis.app.domain.model.CycleAccessState.TEMPORARILY_ALLOWED)) {
+        while (isEnabled) {
             currentTime = System.currentTimeMillis()
             currentElapsed = android.os.SystemClock.elapsedRealtime()
             kotlinx.coroutines.delay(1000)
         }
     }
 
-    val isBlockedActive = accessCycle?.isBlockedPhaseActive(currentTime, currentElapsed) == true
+    val isCooldownActive = accessCycle?.isCooldownActive(currentTime, currentElapsed) == true
     val isAllowedActive = accessCycle?.isAllowedPhaseActive(currentTime, currentElapsed) == true
-    val blockedRemainingSec = if (isBlockedActive) accessCycle?.blockedRemainingSeconds(currentTime, currentElapsed) ?: 0L else 0L
+    val cooldownRemainingSec = if (isCooldownActive) accessCycle?.cooldownRemainingSeconds(currentTime, currentElapsed) ?: 0L else 0L
     val allowedRemainingSec = if (isAllowedActive) accessCycle?.allowedRemainingSeconds(currentTime, currentElapsed) ?: 0L else 0L
+
+    val cycleState = accessCycle?.normalizedState() ?: CycleAccessState.DISABLED
 
     val statusColor = when {
         !isEnabled -> TextDisabled
         isAllowedActive -> AllowedGreen
-        isBlockedActive -> BlockedRed
-        accessCycle?.currentState == com.aegis.app.domain.model.CycleAccessState.RELOCKED -> WarningAmber
+        isCooldownActive -> BlockedRed
+        cycleState == CycleAccessState.COOLDOWN_COMPLETE_WAITING_FOR_ATTEMPT -> WarningAmber
+        cycleState == CycleAccessState.READY_TO_USE -> AegisPurple
         else -> AegisPurple
     }
 
     val statusText = when {
         !isEnabled -> "Cycle Disabled"
-        isBlockedActive -> {
-            val min = blockedRemainingSec / 60
-            val sec = blockedRemainingSec % 60
-            String.format("Phase A: BLOCKED — %02d:%02d wait", min, sec)
-        }
         isAllowedActive -> {
             val min = allowedRemainingSec / 60
             val sec = allowedRemainingSec % 60
-            String.format("Phase B: ALLOWED — %02d:%02d access", min, sec)
+            String.format("In-Use Window: %02d:%02d remaining", min, sec)
         }
-        accessCycle?.currentState == com.aegis.app.domain.model.CycleAccessState.RELOCKED -> "Relocked (Cycle Finished)"
-        else -> "Locked (Ready to start)"
+        isCooldownActive -> {
+            val min = cooldownRemainingSec / 60
+            val sec = cooldownRemainingSec % 60
+            if (activeMode == RestrictionMode.MODE_A_BLOCK_FIRST) {
+                String.format("Wait Before Access: %02d:%02d remaining", min, sec)
+            } else {
+                String.format("Cooldown Active: %02d:%02d remaining", min, sec)
+            }
+        }
+        cycleState == CycleAccessState.COOLDOWN_COMPLETE_WAITING_FOR_ATTEMPT -> "Cooldown Complete (Waiting for next launch)"
+        else -> {
+            if (activeMode == RestrictionMode.MODE_A_BLOCK_FIRST) {
+                "Ready (Launch triggers ${modeABlock}m wait)"
+            } else {
+                "Ready to Use (${modeBAllow}m access on launch)"
+            }
+        }
     }
 
     Card(
@@ -688,7 +765,7 @@ fun AccessCycleCard(
         ),
         border = when {
             isAllowedActive -> androidx.compose.foundation.BorderStroke(1.dp, AllowedGreen.copy(alpha = 0.5f))
-            isBlockedActive -> androidx.compose.foundation.BorderStroke(1.dp, BlockedRed.copy(alpha = 0.5f))
+            isCooldownActive -> androidx.compose.foundation.BorderStroke(1.dp, BlockedRed.copy(alpha = 0.5f))
             else -> null
         }
     ) {
@@ -697,6 +774,7 @@ fun AccessCycleCard(
                 .fillMaxWidth()
                 .padding(20.dp)
         ) {
+            // Header: Title & Toggle
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
@@ -720,7 +798,7 @@ fun AccessCycleCard(
 
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        "Block–Then–Allow Cycle",
+                        "On-Demand Restriction Modes",
                         style = MaterialTheme.typography.titleMedium,
                         color = TextPrimary,
                         fontWeight = FontWeight.Bold
@@ -743,122 +821,427 @@ fun AccessCycleCard(
                 )
             }
 
-            Spacer(Modifier.height(16.dp))
-            HorizontalDivider(color = DarkSurfaceVariant)
-            Spacer(Modifier.height(16.dp))
+            if (isEnabled) {
+                Spacer(Modifier.height(16.dp))
+                HorizontalDivider(color = DarkSurfaceVariant)
+                Spacer(Modifier.height(16.dp))
 
-            // Setting: Blocked Time / Allowed Time
-            Text(
-                "Blocked Time / Allowed Time",
-                style = MaterialTheme.typography.titleSmall,
-                color = TextPrimary,
-                fontWeight = FontWeight.Bold
-            )
-            Spacer(Modifier.height(4.dp))
-            Text(
-                "Each attempt triggers a Blocked Phase (D min), then an Allowed Phase (D min). Total: ${currentDuration * 2} min cycle.",
-                style = MaterialTheme.typography.bodySmall,
-                color = TextSecondary
-            )
+                Text(
+                    "Restriction Mode",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = TextPrimary,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    "Select one mode for this app. Both modes operate with independent timing.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = TextSecondary
+                )
 
-            Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(12.dp))
 
-            // Duration Stepper and Display
+                // ─── Mode A Option Card ───
+                RestrictionModeCard(
+                    title = "Mode A — Block First",
+                    shortExplanation = "Wait before using the app; access is granted after the initial block.",
+                    transitionExplanation = "Mode A automatically transitions to its allowed phase when the wait period ends.",
+                    isSelected = activeMode == RestrictionMode.MODE_A_BLOCK_FIRST,
+                    badgeText = "Wait Before Use",
+                    badgeColor = WarningAmber,
+                    onSelect = {
+                        onSelectMode(RestrictionMode.MODE_A_BLOCK_FIRST)
+                    },
+                    timeline = {
+                        ModeATimeline(blockMinutes = modeABlock, allowMinutes = modeAAllow)
+                    },
+                    durationControls = {
+                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            DurationStepper(
+                                label = "Wait Duration (X)",
+                                description = "How long access is blocked after opening the app.",
+                                valueMinutes = modeABlock,
+                                color = BlockedRed,
+                                presets = listOf(1, 2, 5, 10, 15, 30),
+                                onValueChange = { newBlock ->
+                                    modeABlock = newBlock
+                                    onUpdateModeADurations(newBlock, modeAAllow)
+                                }
+                            )
+
+                            DurationStepper(
+                                label = "Access Duration (Y)",
+                                description = "How long the app remains accessible after the wait period ends.",
+                                valueMinutes = modeAAllow,
+                                color = AllowedGreen,
+                                presets = listOf(1, 2, 5, 10, 15, 30),
+                                onValueChange = { newAllow ->
+                                    modeAAllow = newAllow
+                                    onUpdateModeADurations(modeABlock, newAllow)
+                                }
+                            )
+                        }
+                    },
+                    exampleText = "Example: When you open $appName, it is blocked for $modeABlock minutes. After $modeABlock minutes, access is granted automatically for $modeAAllow minutes. When $modeAAllow minutes expire, the app is blocked again."
+                )
+
+                Spacer(Modifier.height(16.dp))
+
+                // ─── Mode B Option Card ───
+                RestrictionModeCard(
+                    title = "Mode B — Use First",
+                    shortExplanation = "Use the app immediately; access is blocked afterward until the cooldown ends and you try again.",
+                    transitionExplanation = "Mode B requires a new user attempt after the cooldown ends; it does not automatically unlock.",
+                    isSelected = activeMode == RestrictionMode.MODE_B_USE_FIRST,
+                    badgeText = "Immediate Use",
+                    badgeColor = AegisPurpleLight,
+                    onSelect = {
+                        onSelectMode(RestrictionMode.MODE_B_USE_FIRST)
+                    },
+                    timeline = {
+                        ModeBTimeline(allowMinutes = modeBAllow, blockMinutes = modeBBlock)
+                    },
+                    durationControls = {
+                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            DurationStepper(
+                                label = "Usage Duration (X)",
+                                description = "How long the app can be used immediately upon launch.",
+                                valueMinutes = modeBAllow,
+                                color = AllowedGreen,
+                                presets = listOf(1, 2, 5, 10, 15, 30),
+                                onValueChange = { newAllow ->
+                                    modeBAllow = newAllow
+                                    onUpdateModeBDurations(newAllow, modeBBlock)
+                                }
+                            )
+
+                            DurationStepper(
+                                label = "Cooldown Duration (Y)",
+                                description = "Mandatory waiting period after usage expires before access can be requested again.",
+                                valueMinutes = modeBBlock,
+                                color = BlockedRed,
+                                presets = listOf(2, 5, 10, 15, 30, 60),
+                                onValueChange = { newBlock ->
+                                    modeBBlock = newBlock
+                                    onUpdateModeBDurations(modeBAllow, newBlock)
+                                }
+                            )
+                        }
+                    },
+                    exampleText = "Example: Open $appName immediately for $modeBAllow minutes. When $modeBAllow minutes expire, $appName is blocked for a mandatory $modeBBlock-minute cooldown. After $modeBBlock minutes, the app stays blocked until you try to open it again, restarting the cycle."
+                )
+
+                Spacer(Modifier.height(16.dp))
+                HorizontalDivider(color = DarkSurfaceVariant)
+                Spacer(Modifier.height(12.dp))
+
+                Text(
+                    "Switching modes safely preserves active timing without granting accidental access. Durations and mode choices are saved independently per app.",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = TextDisabled
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun RestrictionModeCard(
+    title: String,
+    shortExplanation: String,
+    transitionExplanation: String,
+    isSelected: Boolean,
+    badgeText: String,
+    badgeColor: Color,
+    onSelect: () -> Unit,
+    timeline: @Composable () -> Unit,
+    durationControls: @Composable () -> Unit,
+    exampleText: String
+) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onSelect),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = if (isSelected) AegisPurple.copy(alpha = 0.12f) else DarkSurfaceVariant.copy(alpha = 0.5f)
+        ),
+        border = if (isSelected) {
+            androidx.compose.foundation.BorderStroke(2.dp, AegisPurple)
+        } else {
+            androidx.compose.foundation.BorderStroke(1.dp, DarkSurfaceVariant)
+        }
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp)
+        ) {
+            // Title & Selection Radio
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text(
-                    text = "$currentDuration min Blocked / $currentDuration min Allowed",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = AegisPurpleLight,
-                    fontWeight = FontWeight.Bold
-                )
-
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(
-                        onClick = {
-                            if (currentDuration > 1) {
-                                onUpdateDuration(currentDuration - 1)
-                            }
-                        },
-                        enabled = currentDuration > 1
-                    ) {
-                        Icon(Icons.Filled.RemoveCircleOutline, contentDescription = "Decrease", tint = if (currentDuration > 1) TextPrimary else TextDisabled)
-                    }
-
-                    Text(
-                        text = "$currentDuration m",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = TextPrimary,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(horizontal = 4.dp)
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                    RadioButton(
+                        selected = isSelected,
+                        onClick = onSelect,
+                        colors = RadioButtonDefaults.colors(
+                            selectedColor = AegisPurple,
+                            unselectedColor = TextDisabled
+                        )
                     )
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        title,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = if (isSelected) Color.White else TextPrimary
+                    )
+                }
 
-                    IconButton(
-                        onClick = {
-                            if (currentDuration < 60) {
-                                onUpdateDuration(currentDuration + 1)
-                            }
-                        },
-                        enabled = currentDuration < 60
-                    ) {
-                        Icon(Icons.Filled.AddCircleOutline, contentDescription = "Increase", tint = if (currentDuration < 60) TextPrimary else TextDisabled)
-                    }
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(badgeColor.copy(alpha = 0.2f))
+                        .padding(horizontal = 8.dp, vertical = 3.dp)
+                ) {
+                    Text(
+                        badgeText,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = badgeColor,
+                        fontWeight = FontWeight.Bold
+                    )
                 }
             }
 
             Spacer(Modifier.height(8.dp))
 
-            // Quick preset chips: 1m, 2m, 5m, 10m, 15m, 30m, 60m
+            // Short explanation
             Text(
-                "Quick Presets",
-                style = MaterialTheme.typography.labelSmall,
-                color = TextDisabled
+                shortExplanation,
+                style = MaterialTheme.typography.bodyMedium,
+                color = TextSecondary
+            )
+
+            Spacer(Modifier.height(6.dp))
+
+            // Transition behavior note
+            Text(
+                transitionExplanation,
+                style = MaterialTheme.typography.bodySmall,
+                color = if (isSelected) AegisPurpleLight else TextDisabled,
+                fontWeight = FontWeight.Medium
+            )
+
+            Spacer(Modifier.height(14.dp))
+
+            // Visual Timeline
+            Text(
+                "Sequence Timeline",
+                style = MaterialTheme.typography.labelMedium,
+                color = TextDisabled,
+                fontWeight = FontWeight.SemiBold
             )
             Spacer(Modifier.height(6.dp))
-            Row(
+            timeline()
+
+            Spacer(Modifier.height(16.dp))
+
+            // Configurable durations
+            durationControls()
+
+            Spacer(Modifier.height(12.dp))
+
+            // Realistic Example
+            Card(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                shape = RoundedCornerShape(10.dp),
+                colors = CardDefaults.cardColors(containerColor = DarkSurface.copy(alpha = 0.7f))
             ) {
-                listOf(1, 2, 5, 10, 15, 30).forEach { mins ->
-                    val isSelected = currentDuration == mins
-                    FilterChip(
-                        selected = isSelected,
-                        onClick = { onUpdateDuration(mins) },
-                        label = { Text("${mins}m") },
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = AegisPurple,
-                            selectedLabelColor = Color.White,
-                            containerColor = DarkSurfaceVariant,
-                            labelColor = TextSecondary
-                        )
+                Row(modifier = Modifier.padding(10.dp), verticalAlignment = Alignment.Top) {
+                    Icon(
+                        Icons.Outlined.Info,
+                        contentDescription = null,
+                        tint = InfoBlue,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        exampleText,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = TextSecondary
                     )
                 }
             }
+        }
+    }
+}
 
-            Spacer(Modifier.height(12.dp))
-            HorizontalDivider(color = DarkSurfaceVariant)
-            Spacer(Modifier.height(12.dp))
+@Composable
+fun ModeATimeline(blockMinutes: Int, allowMinutes: Int) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(10.dp))
+            .background(DarkSurface)
+            .padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            TimelineStepBadge("1. Launch Attempt", DarkSurfaceVariant, TextPrimary)
+            Text("→", color = TextDisabled, fontWeight = FontWeight.Bold)
+            TimelineStepBadge("2. Block: ${blockMinutes}m", BlockedRed.copy(alpha = 0.25f), BlockedRed)
+            Text("→", color = TextDisabled, fontWeight = FontWeight.Bold)
+            TimelineStepBadge("3. Allow: ${allowMinutes}m", AllowedGreen.copy(alpha = 0.25f), AllowedGreen)
+            Text("→", color = TextDisabled, fontWeight = FontWeight.Bold)
+            TimelineStepBadge("4. Blocked", BlockedRed.copy(alpha = 0.15f), TextDisabled)
+        }
+        Text(
+            "Auto-transitions: Wait completes → app immediately unlocks for ${allowMinutes}m.",
+            style = MaterialTheme.typography.labelSmall,
+            color = AllowedGreen.copy(alpha = 0.9f)
+        )
+    }
+}
 
-            Text(
-                when {
-                    !isEnabled -> "When enabled, attempting to open $appName immediately intercepts and blocks the app for $currentDuration minutes with a countdown. When the countdown completes, you get $currentDuration minutes of temporary access with a notification. Afterward, $appName relocks."
-                    isBlockedActive -> "Phase A is active: $appName is blocked for $currentDuration minutes. You cannot use it until the countdown completes."
-                    isAllowedActive -> "Phase B is active: $appName is currently available. When the $currentDuration-minute allowed window expires, it will automatically relock."
-                    accessCycle?.currentState == com.aegis.app.domain.model.CycleAccessState.RELOCKED -> "Cycle complete. The app is relocked. The next launch attempt will start a new $currentDuration min blocked phase."
-                    else -> "App is locked. A genuine attempt to open $appName will start Phase A ($currentDuration min blocked)."
-                },
-                style = MaterialTheme.typography.bodySmall,
-                color = TextSecondary
-            )
-            Spacer(Modifier.height(4.dp))
-            Text(
-                "Note: Duration changes apply to the next cycle without interrupting an active cycle.",
-                style = MaterialTheme.typography.labelSmall,
-                color = TextDisabled
-            )
+@Composable
+fun ModeBTimeline(allowMinutes: Int, blockMinutes: Int) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(10.dp))
+            .background(DarkSurface)
+            .padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            TimelineStepBadge("1. Launch Attempt", DarkSurfaceVariant, TextPrimary)
+            Text("→", color = TextDisabled, fontWeight = FontWeight.Bold)
+            TimelineStepBadge("2. Allow: ${allowMinutes}m", AllowedGreen.copy(alpha = 0.25f), AllowedGreen)
+            Text("→", color = TextDisabled, fontWeight = FontWeight.Bold)
+            TimelineStepBadge("3. Cooldown: ${blockMinutes}m", BlockedRed.copy(alpha = 0.25f), BlockedRed)
+            Text("→", color = TextDisabled, fontWeight = FontWeight.Bold)
+            TimelineStepBadge("4. Next Attempt", AegisPurple.copy(alpha = 0.25f), AegisPurpleLight)
+        }
+        Text(
+            "Requires next attempt: Cooldown finishes → stays blocked until you tap to open again.",
+            style = MaterialTheme.typography.labelSmall,
+            color = WarningAmber.copy(alpha = 0.9f)
+        )
+    }
+}
+
+@Composable
+fun TimelineStepBadge(text: String, containerColor: Color, contentColor: Color) {
+    Box(
+        modifier = Modifier
+            .clip(RoundedCornerShape(6.dp))
+            .background(containerColor)
+            .padding(horizontal = 6.dp, vertical = 4.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text,
+            style = MaterialTheme.typography.labelSmall,
+            color = contentColor,
+            fontWeight = FontWeight.SemiBold,
+            fontSize = 11.sp
+        )
+    }
+}
+
+@Composable
+fun DurationStepper(
+    label: String,
+    description: String,
+    valueMinutes: Int,
+    color: Color,
+    presets: List<Int>,
+    onValueChange: (Int) -> Unit
+) {
+    Column {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    label,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = TextPrimary,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Text(
+                    description,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = TextDisabled
+                )
+            }
+
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconButton(
+                    onClick = { if (valueMinutes > 1) onValueChange(valueMinutes - 1) },
+                    enabled = valueMinutes > 1
+                ) {
+                    Icon(
+                        Icons.Filled.RemoveCircleOutline,
+                        contentDescription = "Decrease",
+                        tint = if (valueMinutes > 1) TextPrimary else TextDisabled
+                    )
+                }
+
+                Text(
+                    text = "${valueMinutes}m",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = color,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(horizontal = 4.dp)
+                )
+
+                IconButton(
+                    onClick = { if (valueMinutes < 1440) onValueChange(valueMinutes + 1) },
+                    enabled = valueMinutes < 1440
+                ) {
+                    Icon(
+                        Icons.Filled.AddCircleOutline,
+                        contentDescription = "Increase",
+                        tint = if (valueMinutes < 1440) TextPrimary else TextDisabled
+                    )
+                }
+            }
+        }
+
+        Spacer(Modifier.height(6.dp))
+
+        // Preset chips
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            presets.forEach { preset ->
+                val isSelected = valueMinutes == preset
+                FilterChip(
+                    selected = isSelected,
+                    onClick = { onValueChange(preset) },
+                    label = { Text("${preset}m") },
+                    colors = FilterChipDefaults.filterChipColors(
+                        selectedContainerColor = color,
+                        selectedLabelColor = Color.White,
+                        containerColor = DarkSurfaceVariant,
+                        labelColor = TextSecondary
+                    )
+                )
+            }
         }
     }
 }

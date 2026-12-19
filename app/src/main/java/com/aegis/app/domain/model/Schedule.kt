@@ -50,8 +50,42 @@ data class TimeWindow(
 data class AppSchedule(
     val packageName: String,
     val appName: String,
-    val allowedWindows: List<TimeWindow> = emptyList()
+    val allowedWindows: List<TimeWindow> = emptyList(),
+    val activationTimeMillis: Long = 0L,
+    val activationElapsedRealtime: Long = -1L,
+    val expiryTimeMillis: Long = 0L,
+    val lastValidatedElapsedRealtime: Long = -1L
 ) {
+    /**
+     * Calculates remaining commitment time for this specific app in milliseconds.
+     */
+    fun remainingTimeMillis(currentTimeMillis: Long = System.currentTimeMillis(), currentElapsedRealtime: Long = -1L): Long {
+        if (expiryTimeMillis <= 0L) return 0L
+        val wallClockRemaining = expiryTimeMillis - currentTimeMillis
+        if (activationElapsedRealtime >= 0 && currentElapsedRealtime >= 0) {
+            val totalDuration = expiryTimeMillis - activationTimeMillis
+            val elapsedSinceActivation = currentElapsedRealtime - activationElapsedRealtime
+            val elapsedRemaining = totalDuration - elapsedSinceActivation
+            return maxOf(0L, minOf(wallClockRemaining, elapsedRemaining))
+        }
+        return maxOf(0L, wallClockRemaining)
+    }
+
+    /**
+     * Checks if this app's commitment has expired.
+     */
+    fun hasExpired(currentTimeMillis: Long = System.currentTimeMillis(), currentElapsedRealtime: Long = -1L): Boolean {
+        if (expiryTimeMillis <= 0L) return false
+        return remainingTimeMillis(currentTimeMillis, currentElapsedRealtime) <= 0L
+    }
+
+    /**
+     * Checks if this app is currently committed.
+     */
+    fun isCommitted(currentTimeMillis: Long = System.currentTimeMillis(), currentElapsedRealtime: Long = -1L): Boolean {
+        if (expiryTimeMillis <= 0L) return true
+        return !hasExpired(currentTimeMillis, currentElapsedRealtime)
+    }
     /**
      * Validates all time windows and checks for overlapping windows.
      * @return List of validation error messages, empty if valid.

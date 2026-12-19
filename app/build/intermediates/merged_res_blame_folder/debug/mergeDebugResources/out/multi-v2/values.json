@@ -4,7 +4,7 @@
             "outputFile": "com.aegis.app-mergeDebugResources-72:/values/values.xml",
             "map": [
                 {
-                    "source": "C:\\Users\\risha\\Desktop\\Focus\\app\\src\\main\\res\\values\\ic_launcher_background.xml",
+                    "source": "C:\\Users\\risha\\Desktop\\Aethis\\app\\src\\main\\res\\values\\ic_launcher_background.xml",
                     "from": {
                         "startLines": "2",
                         "startColumns": "4",
@@ -74,23 +74,6 @@
                     }
                 },
                 {
-                    "source": "C:\\Users\\risha\\Desktop\\Focus\\app\\src\\main\\res\\values\\strings.xml",
-                    "from": {
-                        "startLines": "2",
-                        "startColumns": "4",
-                        "startOffsets": "55",
-                        "endColumns": "42",
-                        "endOffsets": "93"
-                    },
-                    "to": {
-                        "startLines": "120",
-                        "startColumns": "4",
-                        "startOffsets": "7566",
-                        "endColumns": "42",
-                        "endOffsets": "7604"
-                    }
-                },
-                {
                     "source": "C:\\Users\\risha\\.gradle\\caches\\8.13\\transforms\\0d1980460ba2e0a3acf8aa30383aed85\\transformed\\savedstate-1.2.1\\res\\values\\values.xml",
                     "from": {
                         "startLines": "2",
@@ -105,6 +88,23 @@
                         "startOffsets": "6949",
                         "endColumns": "53",
                         "endOffsets": "6998"
+                    }
+                },
+                {
+                    "source": "C:\\Users\\risha\\Desktop\\Aethis\\app\\src\\main\\res\\values\\strings.xml",
+                    "from": {
+                        "startLines": "2",
+                        "startColumns": "4",
+                        "startOffsets": "55",
+                        "endColumns": "42",
+                        "endOffsets": "93"
+                    },
+                    "to": {
+                        "startLines": "120",
+                        "startColumns": "4",
+                        "startOffsets": "7566",
+                        "endColumns": "42",
+                        "endOffsets": "7604"
                     }
                 },
                 {
@@ -143,6 +143,25 @@
                         "endLines": "115,163,164,165,166,167,168,169,170,171,174,175,176,177,178,179,180,181,182,183,184,187,188,189,190,191,192,193,194,195,196,197,198,199,200,201,202,203,204,205,206,207,208,209,210,211,212,213,214,215,216,217,218,219,220,221,222,223,251,254",
                         "endColumns": "72,87,85,80,83,68,64,82,105,85,13,53,68,60,68,88,94,73,96,92,97,13,90,87,95,97,63,67,86,93,66,71,71,100,108,75,68,47,65,63,73,56,56,71,49,53,70,70,69,68,57,75,70,73,85,49,69,64,12,12",
                         "endOffsets": "7242,11871,11957,12038,12122,12191,12256,12339,12445,12531,12651,12705,12774,12835,12904,12993,13088,13162,13259,13352,13450,13599,13690,13778,13874,13972,14036,14104,14191,14285,14352,14424,14496,14597,14706,14782,14851,14899,14965,15029,15103,15160,15217,15289,15339,15393,15464,15535,15605,15674,15732,15808,15879,15953,16039,16089,16159,16224,17876,18029"
+                    }
+                },
+                {
+                    "source": "C:\\Users\\risha\\Desktop\\Aethis\\app\\src\\main\\res\\values\\themes.xml",
+                    "from": {
+                        "startLines": "2",
+                        "startColumns": "4",
+                        "startOffsets": "55",
+                        "endLines": "6",
+                        "endColumns": "12",
+                        "endOffsets": "367"
+                    },
+                    "to": {
+                        "startLines": "273",
+                        "startColumns": "4",
+                        "startOffsets": "19098",
+                        "endLines": "277",
+                        "endColumns": "12",
+                        "endOffsets": "19410"
                     }
                 },
                 {
@@ -199,6 +218,23 @@
                     }
                 },
                 {
+                    "source": "C:\\Users\\risha\\Desktop\\Aethis\\app\\build\\generated\\res\\processDebugGoogleServices\\values\\values.xml",
+                    "from": {
+                        "startLines": "2,3,4,5,6,7",
+                        "startColumns": "4,4,4,4,4,4",
+                        "startOffsets": "55,137,244,347,470,569",
+                        "endColumns": "81,106,102,122,98,75",
+                        "endOffsets": "132,239,342,465,564,640"
+                    },
+                    "to": {
+                        "startLines": "156,157,158,159,160,226",
+                        "startColumns": "4,4,4,4,4,4",
+                        "startOffsets": "11162,11244,11351,11454,11577,16345",
+                        "endColumns": "81,106,102,122,98,75",
+                        "endOffsets": "11239,11346,11449,11572,11671,16416"
+                    }
+                },
+                {
                     "source": "C:\\Users\\risha\\.gradle\\caches\\8.13\\transforms\\881c9a8c14db82fa604c9dbbb6e094ea\\transformed\\foundation-release\\res\\values\\values.xml",
                     "from": {
                         "startLines": "2,3",
@@ -247,23 +283,6 @@
                         "startOffsets": "5945,6889",
                         "endColumns": "41,59",
                         "endOffsets": "5982,6944"
-                    }
-                },
-                {
-                    "source": "C:\\Users\\risha\\Desktop\\Focus\\app\\build\\generated\\res\\processDebugGoogleServices\\values\\values.xml",
-                    "from": {
-                        "startLines": "2,3,4,5,6,7",
-                        "startColumns": "4,4,4,4,4,4",
-                        "startOffsets": "55,137,244,347,470,569",
-                        "endColumns": "81,106,102,122,98,75",
-                        "endOffsets": "132,239,342,465,564,640"
-                    },
-                    "to": {
-                        "startLines": "156,157,158,159,160,226",
-                        "startColumns": "4,4,4,4,4,4",
-                        "startOffsets": "11162,11244,11351,11454,11577,16345",
-                        "endColumns": "81,106,102,122,98,75",
-                        "endOffsets": "11239,11346,11449,11572,11671,16416"
                     }
                 },
                 {
@@ -317,25 +336,6 @@
                         "startOffsets": "5701,5878",
                         "endColumns": "53,66",
                         "endOffsets": "5750,5940"
-                    }
-                },
-                {
-                    "source": "C:\\Users\\risha\\Desktop\\Focus\\app\\src\\main\\res\\values\\themes.xml",
-                    "from": {
-                        "startLines": "2",
-                        "startColumns": "4",
-                        "startOffsets": "55",
-                        "endLines": "6",
-                        "endColumns": "12",
-                        "endOffsets": "367"
-                    },
-                    "to": {
-                        "startLines": "273",
-                        "startColumns": "4",
-                        "startOffsets": "19098",
-                        "endLines": "277",
-                        "endColumns": "12",
-                        "endOffsets": "19410"
                     }
                 },
                 {

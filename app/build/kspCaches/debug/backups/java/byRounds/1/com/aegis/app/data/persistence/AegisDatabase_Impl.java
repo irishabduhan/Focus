@@ -39,16 +39,16 @@ public final class AegisDatabase_Impl extends AegisDatabase {
   @Override
   @NonNull
   protected SupportSQLiteOpenHelper createOpenHelper(@NonNull final DatabaseConfiguration config) {
-    final SupportSQLiteOpenHelper.Callback _openCallback = new RoomOpenHelper(config, new RoomOpenHelper.Delegate(4) {
+    final SupportSQLiteOpenHelper.Callback _openCallback = new RoomOpenHelper(config, new RoomOpenHelper.Delegate(7) {
       @Override
       public void createAllTables(@NonNull final SupportSQLiteDatabase db) {
         db.execSQL("CREATE TABLE IF NOT EXISTS `draft_schedules` (`packageName` TEXT NOT NULL, `appName` TEXT NOT NULL, `allowedWindowsJson` TEXT NOT NULL, `isSelected` INTEGER NOT NULL, `lastModified` INTEGER NOT NULL, PRIMARY KEY(`packageName`))");
-        db.execSQL("CREATE TABLE IF NOT EXISTS `committed_schedules` (`packageName` TEXT NOT NULL, `appName` TEXT NOT NULL, `allowedWindowsJson` TEXT NOT NULL, PRIMARY KEY(`packageName`))");
+        db.execSQL("CREATE TABLE IF NOT EXISTS `committed_schedules` (`packageName` TEXT NOT NULL, `appName` TEXT NOT NULL, `allowedWindowsJson` TEXT NOT NULL, `activationTimeMillis` INTEGER NOT NULL, `activationElapsedRealtime` INTEGER NOT NULL, `expiryTimeMillis` INTEGER NOT NULL, `lastValidatedElapsedRealtime` INTEGER NOT NULL, PRIMARY KEY(`packageName`))");
         db.execSQL("CREATE TABLE IF NOT EXISTS `commitment_state` (`id` INTEGER NOT NULL, `isActive` INTEGER NOT NULL, `activationTimeMillis` INTEGER NOT NULL, `activationElapsedRealtime` INTEGER NOT NULL, `expiryTimeMillis` INTEGER NOT NULL, `lastValidatedElapsedRealtime` INTEGER NOT NULL, PRIMARY KEY(`id`))");
         db.execSQL("CREATE TABLE IF NOT EXISTS `temporary_authorizations` (`id` INTEGER NOT NULL, `authorizationId` TEXT NOT NULL, `requestId` TEXT NOT NULL, `ownerUid` TEXT NOT NULL, `allowedPackagesJson` TEXT NOT NULL, `activatedAtMillis` INTEGER NOT NULL, `expiresAtMillis` INTEGER NOT NULL, `activationElapsedRealtime` INTEGER NOT NULL, `durationSeconds` INTEGER NOT NULL, PRIMARY KEY(`id`))");
-        db.execSQL("CREATE TABLE IF NOT EXISTS `app_access_cycles` (`packageName` TEXT NOT NULL, `isEnabled` INTEGER NOT NULL, `currentState` TEXT NOT NULL, `cycleDurationMinutes` INTEGER NOT NULL, `cycleStartMillis` INTEGER NOT NULL, `cycleStartElapsedRealtime` INTEGER NOT NULL, `blockedDeadlineMillis` INTEGER NOT NULL, `allowedDeadlineMillis` INTEGER NOT NULL, `blockedStartElapsedRealtime` INTEGER NOT NULL, `allowedStartElapsedRealtime` INTEGER NOT NULL, `lastLaunchAttemptMillis` INTEGER NOT NULL, `restorePolicy` TEXT NOT NULL, `durationSeconds` INTEGER NOT NULL, `windowStartMillis` INTEGER NOT NULL, `windowStartElapsedRealtime` INTEGER NOT NULL, `windowExpiryMillis` INTEGER NOT NULL, `lastAccessGrantMillis` INTEGER NOT NULL, PRIMARY KEY(`packageName`))");
+        db.execSQL("CREATE TABLE IF NOT EXISTS `app_access_cycles` (`packageName` TEXT NOT NULL, `isEnabled` INTEGER NOT NULL, `restrictionMode` TEXT NOT NULL, `currentState` TEXT NOT NULL, `allowedDurationMinutes` INTEGER NOT NULL, `blockedDurationMinutes` INTEGER NOT NULL, `modeABlockMinutes` INTEGER NOT NULL, `modeAAllowMinutes` INTEGER NOT NULL, `modeBAllowMinutes` INTEGER NOT NULL, `modeBBlockMinutes` INTEGER NOT NULL, `allowedStartMillis` INTEGER NOT NULL, `allowedDeadlineMillis` INTEGER NOT NULL, `allowedStartElapsedRealtime` INTEGER NOT NULL, `cooldownStartMillis` INTEGER NOT NULL, `cooldownDeadlineMillis` INTEGER NOT NULL, `cooldownStartElapsedRealtime` INTEGER NOT NULL, `lastLaunchAttemptMillis` INTEGER NOT NULL, `lastAccessGrantMillis` INTEGER NOT NULL, `restorePolicy` TEXT NOT NULL, `cycleDurationMinutes` INTEGER NOT NULL, `cycleStartMillis` INTEGER NOT NULL, `cycleStartElapsedRealtime` INTEGER NOT NULL, `blockedDeadlineMillis` INTEGER NOT NULL, `blockedStartElapsedRealtime` INTEGER NOT NULL, `durationSeconds` INTEGER NOT NULL, `windowStartMillis` INTEGER NOT NULL, `windowStartElapsedRealtime` INTEGER NOT NULL, `windowExpiryMillis` INTEGER NOT NULL, PRIMARY KEY(`packageName`))");
         db.execSQL("CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)");
-        db.execSQL("INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '42a23672919191a81b9278dabc9a16fd')");
+        db.execSQL("INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'd9375c871746853709fa4c4d509fa901')");
       }
 
       @Override
@@ -116,10 +116,14 @@ public final class AegisDatabase_Impl extends AegisDatabase {
                   + " Expected:\n" + _infoDraftSchedules + "\n"
                   + " Found:\n" + _existingDraftSchedules);
         }
-        final HashMap<String, TableInfo.Column> _columnsCommittedSchedules = new HashMap<String, TableInfo.Column>(3);
+        final HashMap<String, TableInfo.Column> _columnsCommittedSchedules = new HashMap<String, TableInfo.Column>(7);
         _columnsCommittedSchedules.put("packageName", new TableInfo.Column("packageName", "TEXT", true, 1, null, TableInfo.CREATED_FROM_ENTITY));
         _columnsCommittedSchedules.put("appName", new TableInfo.Column("appName", "TEXT", true, 0, null, TableInfo.CREATED_FROM_ENTITY));
         _columnsCommittedSchedules.put("allowedWindowsJson", new TableInfo.Column("allowedWindowsJson", "TEXT", true, 0, null, TableInfo.CREATED_FROM_ENTITY));
+        _columnsCommittedSchedules.put("activationTimeMillis", new TableInfo.Column("activationTimeMillis", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY));
+        _columnsCommittedSchedules.put("activationElapsedRealtime", new TableInfo.Column("activationElapsedRealtime", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY));
+        _columnsCommittedSchedules.put("expiryTimeMillis", new TableInfo.Column("expiryTimeMillis", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY));
+        _columnsCommittedSchedules.put("lastValidatedElapsedRealtime", new TableInfo.Column("lastValidatedElapsedRealtime", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY));
         final HashSet<TableInfo.ForeignKey> _foreignKeysCommittedSchedules = new HashSet<TableInfo.ForeignKey>(0);
         final HashSet<TableInfo.Index> _indicesCommittedSchedules = new HashSet<TableInfo.Index>(0);
         final TableInfo _infoCommittedSchedules = new TableInfo("committed_schedules", _columnsCommittedSchedules, _foreignKeysCommittedSchedules, _indicesCommittedSchedules);
@@ -164,24 +168,35 @@ public final class AegisDatabase_Impl extends AegisDatabase {
                   + " Expected:\n" + _infoTemporaryAuthorizations + "\n"
                   + " Found:\n" + _existingTemporaryAuthorizations);
         }
-        final HashMap<String, TableInfo.Column> _columnsAppAccessCycles = new HashMap<String, TableInfo.Column>(17);
+        final HashMap<String, TableInfo.Column> _columnsAppAccessCycles = new HashMap<String, TableInfo.Column>(28);
         _columnsAppAccessCycles.put("packageName", new TableInfo.Column("packageName", "TEXT", true, 1, null, TableInfo.CREATED_FROM_ENTITY));
         _columnsAppAccessCycles.put("isEnabled", new TableInfo.Column("isEnabled", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY));
+        _columnsAppAccessCycles.put("restrictionMode", new TableInfo.Column("restrictionMode", "TEXT", true, 0, null, TableInfo.CREATED_FROM_ENTITY));
         _columnsAppAccessCycles.put("currentState", new TableInfo.Column("currentState", "TEXT", true, 0, null, TableInfo.CREATED_FROM_ENTITY));
+        _columnsAppAccessCycles.put("allowedDurationMinutes", new TableInfo.Column("allowedDurationMinutes", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY));
+        _columnsAppAccessCycles.put("blockedDurationMinutes", new TableInfo.Column("blockedDurationMinutes", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY));
+        _columnsAppAccessCycles.put("modeABlockMinutes", new TableInfo.Column("modeABlockMinutes", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY));
+        _columnsAppAccessCycles.put("modeAAllowMinutes", new TableInfo.Column("modeAAllowMinutes", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY));
+        _columnsAppAccessCycles.put("modeBAllowMinutes", new TableInfo.Column("modeBAllowMinutes", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY));
+        _columnsAppAccessCycles.put("modeBBlockMinutes", new TableInfo.Column("modeBBlockMinutes", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY));
+        _columnsAppAccessCycles.put("allowedStartMillis", new TableInfo.Column("allowedStartMillis", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY));
+        _columnsAppAccessCycles.put("allowedDeadlineMillis", new TableInfo.Column("allowedDeadlineMillis", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY));
+        _columnsAppAccessCycles.put("allowedStartElapsedRealtime", new TableInfo.Column("allowedStartElapsedRealtime", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY));
+        _columnsAppAccessCycles.put("cooldownStartMillis", new TableInfo.Column("cooldownStartMillis", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY));
+        _columnsAppAccessCycles.put("cooldownDeadlineMillis", new TableInfo.Column("cooldownDeadlineMillis", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY));
+        _columnsAppAccessCycles.put("cooldownStartElapsedRealtime", new TableInfo.Column("cooldownStartElapsedRealtime", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY));
+        _columnsAppAccessCycles.put("lastLaunchAttemptMillis", new TableInfo.Column("lastLaunchAttemptMillis", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY));
+        _columnsAppAccessCycles.put("lastAccessGrantMillis", new TableInfo.Column("lastAccessGrantMillis", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY));
+        _columnsAppAccessCycles.put("restorePolicy", new TableInfo.Column("restorePolicy", "TEXT", true, 0, null, TableInfo.CREATED_FROM_ENTITY));
         _columnsAppAccessCycles.put("cycleDurationMinutes", new TableInfo.Column("cycleDurationMinutes", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY));
         _columnsAppAccessCycles.put("cycleStartMillis", new TableInfo.Column("cycleStartMillis", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY));
         _columnsAppAccessCycles.put("cycleStartElapsedRealtime", new TableInfo.Column("cycleStartElapsedRealtime", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY));
         _columnsAppAccessCycles.put("blockedDeadlineMillis", new TableInfo.Column("blockedDeadlineMillis", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY));
-        _columnsAppAccessCycles.put("allowedDeadlineMillis", new TableInfo.Column("allowedDeadlineMillis", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY));
         _columnsAppAccessCycles.put("blockedStartElapsedRealtime", new TableInfo.Column("blockedStartElapsedRealtime", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY));
-        _columnsAppAccessCycles.put("allowedStartElapsedRealtime", new TableInfo.Column("allowedStartElapsedRealtime", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY));
-        _columnsAppAccessCycles.put("lastLaunchAttemptMillis", new TableInfo.Column("lastLaunchAttemptMillis", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY));
-        _columnsAppAccessCycles.put("restorePolicy", new TableInfo.Column("restorePolicy", "TEXT", true, 0, null, TableInfo.CREATED_FROM_ENTITY));
         _columnsAppAccessCycles.put("durationSeconds", new TableInfo.Column("durationSeconds", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY));
         _columnsAppAccessCycles.put("windowStartMillis", new TableInfo.Column("windowStartMillis", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY));
         _columnsAppAccessCycles.put("windowStartElapsedRealtime", new TableInfo.Column("windowStartElapsedRealtime", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY));
         _columnsAppAccessCycles.put("windowExpiryMillis", new TableInfo.Column("windowExpiryMillis", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY));
-        _columnsAppAccessCycles.put("lastAccessGrantMillis", new TableInfo.Column("lastAccessGrantMillis", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY));
         final HashSet<TableInfo.ForeignKey> _foreignKeysAppAccessCycles = new HashSet<TableInfo.ForeignKey>(0);
         final HashSet<TableInfo.Index> _indicesAppAccessCycles = new HashSet<TableInfo.Index>(0);
         final TableInfo _infoAppAccessCycles = new TableInfo("app_access_cycles", _columnsAppAccessCycles, _foreignKeysAppAccessCycles, _indicesAppAccessCycles);
@@ -193,7 +208,7 @@ public final class AegisDatabase_Impl extends AegisDatabase {
         }
         return new RoomOpenHelper.ValidationResult(true, null);
       }
-    }, "42a23672919191a81b9278dabc9a16fd", "e0b28917934e041cea1b6b288df56658");
+    }, "d9375c871746853709fa4c4d509fa901", "96e092f945063b9b911ecd2190245ca9");
     final SupportSQLiteOpenHelper.Configuration _sqliteConfig = SupportSQLiteOpenHelper.Configuration.builder(config.context).name(config.name).callback(_openCallback).build();
     final SupportSQLiteOpenHelper _helper = config.sqliteOpenHelperFactory.create(_sqliteConfig);
     return _helper;

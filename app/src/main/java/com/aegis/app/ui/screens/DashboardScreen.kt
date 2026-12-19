@@ -104,14 +104,12 @@ fun DashboardScreen(
         },
         containerColor = DarkBackground,
         floatingActionButton = {
-            if (!isCommitted) {
-                FloatingActionButton(
-                    onClick = onNavigateToApps,
-                    containerColor = AegisPurple,
-                    contentColor = Color.White
-                ) {
-                    Icon(Icons.Filled.Add, "Add apps")
-                }
+            FloatingActionButton(
+                onClick = onNavigateToApps,
+                containerColor = AegisPurple,
+                contentColor = Color.White
+            ) {
+                Icon(Icons.Filled.Add, "Add apps")
             }
         }
     ) { padding ->
@@ -144,6 +142,7 @@ fun DashboardScreen(
 
             // ─── Stats Row ───
             item {
+                val totalRestricted = (commitmentState.committedSchedules.map { it.packageName } + draftSchedules.map { it.packageName }).distinct().size
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -151,7 +150,7 @@ fun DashboardScreen(
                     StatCard(
                         modifier = Modifier.weight(1f),
                         title = "Restricted",
-                        value = "${schedules.size}",
+                        value = "$totalRestricted",
                         icon = Icons.Filled.AppBlocking,
                         color = AegisPurple
                     )
@@ -244,19 +243,19 @@ fun DashboardScreen(
                 }
             }
 
-            // ─── Section Header ───
-            item {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        if (isCommitted) "Committed Schedules" else "Draft Schedules",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = TextPrimary
-                    )
-                    if (!isCommitted) {
+            // ─── Draft Schedules Section (Apps pending commitment) ───
+            if (draftSchedules.isNotEmpty()) {
+                item {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            "New Apps to Commit (${draftSchedules.size})",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = TextPrimary
+                        )
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             IconButton(onClick = onNavigateToApps) {
                                 Icon(
@@ -265,42 +264,78 @@ fun DashboardScreen(
                                     tint = AegisPurple
                                 )
                             }
-                            if (schedules.isNotEmpty()) {
+                            Spacer(Modifier.width(4.dp))
+                            FilledTonalButton(
+                                onClick = onNavigateToCommit,
+                                colors = ButtonDefaults.filledTonalButtonColors(
+                                    containerColor = AegisPurple.copy(alpha = 0.2f),
+                                    contentColor = AegisPurple
+                                )
+                            ) {
+                                Icon(Icons.Filled.Lock, null, Modifier.size(16.dp))
                                 Spacer(Modifier.width(4.dp))
-                                FilledTonalButton(
-                                    onClick = onNavigateToCommit,
-                                    colors = ButtonDefaults.filledTonalButtonColors(
-                                        containerColor = AegisPurple.copy(alpha = 0.2f),
-                                        contentColor = AegisPurple
-                                    )
-                                ) {
-                                    Icon(Icons.Filled.Lock, null, Modifier.size(16.dp))
-                                    Spacer(Modifier.width(4.dp))
-                                    Text("Commit")
-                                }
+                                Text("Commit (${draftSchedules.size})")
                             }
                         }
                     }
                 }
-            }
 
-            if (schedules.isEmpty()) {
-                item {
-                    EmptyScheduleCard(onNavigateToApps = onNavigateToApps)
+                items(draftSchedules, key = { "draft_${it.packageName}" }) { schedule ->
+                    AppScheduleCard(
+                        schedule = schedule,
+                        accessResult = appStatuses[schedule.packageName],
+                        accessCycle = accessCycles[schedule.packageName],
+                        isCommitted = false,
+                        onClick = {
+                            onNavigateToScheduleEditor(schedule)
+                        }
+                    )
                 }
             }
 
-            // ─── App Schedule Cards ───
-            items(schedules, key = { it.packageName }) { schedule ->
-                AppScheduleCard(
-                    schedule = schedule,
-                    accessResult = appStatuses[schedule.packageName],
-                    accessCycle = accessCycles[schedule.packageName],
-                    isCommitted = isCommitted,
-                    onClick = {
-                        onNavigateToScheduleEditor(schedule)
+            // ─── Committed Schedules Section ───
+            if (commitmentState.committedSchedules.isNotEmpty()) {
+                item {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            "Committed Schedules (${commitmentState.committedSchedules.size})",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = TextPrimary
+                        )
+                        if (draftSchedules.isEmpty()) {
+                            IconButton(onClick = onNavigateToApps) {
+                                Icon(
+                                    Icons.Filled.Add,
+                                    contentDescription = "Add apps",
+                                    tint = AegisPurple
+                                )
+                            }
+                        }
                     }
-                )
+                }
+
+                items(commitmentState.committedSchedules, key = { "committed_${it.packageName}" }) { schedule ->
+                    AppScheduleCard(
+                        schedule = schedule,
+                        accessResult = appStatuses[schedule.packageName],
+                        accessCycle = accessCycles[schedule.packageName],
+                        isCommitted = true,
+                        onClick = {
+                            onNavigateToScheduleEditor(schedule)
+                        }
+                    )
+                }
+            }
+
+            // Empty state if both are empty
+            if (draftSchedules.isEmpty() && commitmentState.committedSchedules.isEmpty()) {
+                item {
+                    EmptyScheduleCard(onNavigateToApps = onNavigateToApps)
+                }
             }
         }
     }
@@ -550,7 +585,17 @@ fun AppScheduleCard(
         is AccessResult.CycleAccessAllowed -> AllowedGreen
         is AccessResult.TemporarilyUnlocked -> AllowedGreen
         is AccessResult.Allowed -> AllowedGreen
-        is AccessResult.Blocked -> BlockedRed
+        is AccessResult.Blocked -> {
+            if (isCycleEnabled && accessCycle?.normalizedState() == com.aegis.app.domain.model.CycleAccessState.READY_TO_USE) {
+                InfoBlue
+            } else if (isCycleEnabled && accessCycle?.normalizedState() == com.aegis.app.domain.model.CycleAccessState.COOLDOWN_COMPLETE_WAITING_FOR_ATTEMPT) {
+                WarningAmber
+            } else if (isCycleEnabled && accessCycle?.normalizedState() == com.aegis.app.domain.model.CycleAccessState.BLOCKED_WAIT) {
+                WarningAmber
+            } else {
+                BlockedRed
+            }
+        }
         else -> TextDisabled
     }
 
@@ -558,16 +603,37 @@ fun AppScheduleCard(
         is AccessResult.CycleAccessAllowed -> {
             val min = accessResult.remainingSeconds / 60
             val sec = accessResult.remainingSeconds % 60
-            String.format("Unlocked — %02d:%02d remaining (5-Min Cycle)", min, sec)
+            String.format("In Use — %02d:%02d remaining", min, sec)
         }
         is AccessResult.TemporarilyUnlocked -> "Temporarily Unlocked (~${(accessResult.remainingSeconds / 60) + 1}m left)"
         is AccessResult.Allowed -> "Allowed until ${accessResult.windowEndsAt}"
         is AccessResult.Blocked -> {
             if (isCycleEnabled) {
-                if (accessCycle?.currentState == com.aegis.app.domain.model.CycleAccessState.RELOCKED) {
-                    "Relocked • Window expired (Reopen to unlock)"
-                } else {
-                    "Locked • Ready for 5-min open attempt"
+                when (accessCycle?.normalizedState()) {
+                    com.aegis.app.domain.model.CycleAccessState.READY_TO_USE -> {
+                        if (accessCycle.restrictionMode == com.aegis.app.domain.model.RestrictionMode.MODE_A_BLOCK_FIRST) {
+                            "Ready • Wait ${accessCycle.currentXMinutes}m on open, then ${accessCycle.currentYMinutes}m allowed"
+                        } else {
+                            "Ready to Use • ${accessCycle.currentXMinutes}m allowed on open"
+                        }
+                    }
+                    com.aegis.app.domain.model.CycleAccessState.BLOCKED_WAIT -> {
+                        val remSec = accessCycle.cooldownRemainingSeconds()
+                        val min = remSec / 60
+                        val sec = remSec % 60
+                        String.format("Wait Active — %02d:%02d remaining (unlocks automatically)", min, sec)
+                    }
+                    com.aegis.app.domain.model.CycleAccessState.COOLDOWN -> {
+                        val remSec = accessCycle.cooldownRemainingSeconds()
+                        val min = remSec / 60
+                        val sec = remSec % 60
+                        String.format("Cooldown Active — %02d:%02d wait remaining", min, sec)
+                    }
+                    com.aegis.app.domain.model.CycleAccessState.COOLDOWN_COMPLETE_WAITING_FOR_ATTEMPT ->
+                        "Cooldown Complete • Ready for next attempt"
+                    com.aegis.app.domain.model.CycleAccessState.IN_USE_WINDOW ->
+                        "Allowed Window Expired"
+                    else -> accessResult.reason
                 }
             } else if (accessResult.nextAllowedTime != null) {
                 "Blocked • Next: ${accessResult.nextAllowedTime.format(DateTimeFormatter.ofPattern("EEE h:mm a"))}"
@@ -576,7 +642,7 @@ fun AppScheduleCard(
             }
         }
         else -> {
-            if (isCycleEnabled) "5-Min Cycle: Locked"
+            if (isCycleEnabled) "On-Demand Cycle Active"
             else if (schedule.allowedWindows.isEmpty()) "No windows configured"
             else "Not active"
         }
@@ -611,8 +677,13 @@ fun AppScheduleCard(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
-                        if (isCycleEnabled) {
+                        if (isCycleEnabled && accessCycle != null) {
                             Spacer(Modifier.width(6.dp))
+                            val modeBadgeText = if (accessCycle.restrictionMode == com.aegis.app.domain.model.RestrictionMode.MODE_A_BLOCK_FIRST) {
+                                "Mode A • Block First"
+                            } else {
+                                "Mode B • Use First"
+                            }
                             Box(
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(6.dp))
@@ -620,9 +691,54 @@ fun AppScheduleCard(
                                     .padding(horizontal = 6.dp, vertical = 2.dp)
                             ) {
                                 Text(
-                                    "5-Min Cycle",
+                                    modeBadgeText,
                                     style = MaterialTheme.typography.labelSmall,
                                     color = AegisPurpleLight,
+                                    fontSize = 10.sp
+                                )
+                            }
+                        }
+                        if (isCommitted) {
+                            Spacer(Modifier.width(6.dp))
+                            val remMs = schedule.remainingTimeMillis()
+                            val totalSec = (remMs / 1000).coerceAtLeast(0)
+                            val days = totalSec / (24 * 3600)
+                            val hours = (totalSec % (24 * 3600)) / 3600
+                            val commitBadgeText = when {
+                                days > 0 -> "${days}d ${hours}h left"
+                                hours > 0 -> "${hours}h left"
+                                remMs > 0 -> "${(totalSec / 60)}m left"
+                                else -> "Committed"
+                            }
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .background(DarkSurfaceElevated)
+                                    .padding(horizontal = 6.dp, vertical = 2.dp)
+                            ) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(Icons.Filled.Lock, null, tint = AegisPurpleLight, modifier = Modifier.size(10.dp))
+                                    Spacer(Modifier.width(3.dp))
+                                    Text(
+                                        commitBadgeText,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = TextSecondary,
+                                        fontSize = 10.sp
+                                    )
+                                }
+                            }
+                        } else {
+                            Spacer(Modifier.width(6.dp))
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .background(DarkSurfaceElevated)
+                                    .padding(horizontal = 6.dp, vertical = 2.dp)
+                            ) {
+                                Text(
+                                    "Draft",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = TextSecondary,
                                     fontSize = 10.sp
                                 )
                             }

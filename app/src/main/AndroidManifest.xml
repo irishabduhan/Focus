@@ -31,6 +31,9 @@
     <!-- Overlay permission for blocking screen -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
 
+    <!-- Request ignore battery optimizations -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+
     <application
         android:name=".AegisApplication"
         android:allowBackup="true"
