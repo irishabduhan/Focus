@@ -68,7 +68,7 @@ fun DashboardScreen(
                             modifier = Modifier.size(28.dp)
                         )
                         Spacer(Modifier.width(8.dp))
-                        Text("Aegis", fontWeight = FontWeight.Bold)
+                        Text("Ekagra", fontWeight = FontWeight.Bold)
                     }
                 },
                 actions = {

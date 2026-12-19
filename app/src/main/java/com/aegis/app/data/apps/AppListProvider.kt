@@ -19,13 +19,13 @@ data class InstalledApp(
 
 /**
  * Provides access to installed applications on the device.
- * Filters out essential system apps and Aegis itself.
+ * Filters out essential system apps and Ekagra itself.
  */
 class AppListProvider(private val context: Context) {
 
     companion object {
-        /** Aegis own package name - never block ourselves */
-        const val AEGIS_PACKAGE = "com.aegis.app"
+        /** Ekagra own package name - never block ourselves */
+        const val EKAGRA_PACKAGE = "com.ekagra.app"
 
         /**
          * Essential system packages that must never be blocked.
@@ -76,7 +76,7 @@ class AppListProvider(private val context: Context) {
     }
 
     /**
-     * Returns all launchable apps, excluding essential system apps and Aegis.
+     * Returns all launchable apps, excluding essential system apps and Ekagra.
      */
     fun getLaunchableApps(): List<InstalledApp> {
         val pm = context.packageManager
@@ -89,8 +89,8 @@ class AppListProvider(private val context: Context) {
             val appInfo = resolveInfo.activityInfo.applicationInfo
             val packageName = appInfo.packageName
 
-            // Skip Aegis itself
-            if (packageName == AEGIS_PACKAGE) return@mapNotNull null
+            // Skip Ekagra itself
+            if (packageName == EKAGRA_PACKAGE) return@mapNotNull null
 
             val isSystemApp = (appInfo.flags and ApplicationInfo.FLAG_SYSTEM) != 0
             val isEssential = isEssentialApp(packageName)
@@ -116,7 +116,7 @@ class AppListProvider(private val context: Context) {
      * Checks if a package is an essential system app that must not be blocked.
      */
     fun isEssentialApp(packageName: String): Boolean {
-        if (packageName == AEGIS_PACKAGE) return true
+        if (packageName == EKAGRA_PACKAGE) return true
         if (packageName in ESSENTIAL_PACKAGES) return true
         if (ESSENTIAL_PREFIXES.any { packageName.startsWith(it) }) return true
         return false

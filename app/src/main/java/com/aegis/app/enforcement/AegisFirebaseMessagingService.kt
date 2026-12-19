@@ -22,7 +22,7 @@ import kotlinx.coroutines.launch
 class AegisFirebaseMessagingService : FirebaseMessagingService() {
 
     companion object {
-        const val CHANNEL_ID = "aegis_approvals"
+        const val CHANNEL_ID = "ekagra_approvals"
         const val EXTRA_REQUEST_ID = "extra_request_id"
     }
 
@@ -37,7 +37,7 @@ class AegisFirebaseMessagingService : FirebaseMessagingService() {
     override fun onMessageReceived(message: RemoteMessage) {
         super.onMessageReceived(message)
 
-        val title = message.notification?.title ?: message.data["title"] ?: "Aegis Approval Request"
+        val title = message.notification?.title ?: message.data["title"] ?: "Ekagra Approval Request"
         val body = message.notification?.body ?: message.data["body"] ?: "A new temporary unlock request requires your approval."
         val requestId = message.data["requestId"]
 
@@ -52,7 +52,7 @@ class AegisFirebaseMessagingService : FirebaseMessagingService() {
             "Approval Requests",
             NotificationManager.IMPORTANCE_HIGH
         ).apply {
-            description = "Notifications for Aegis trusted approver unlock requests"
+            description = "Notifications for Ekagra trusted approver unlock requests"
             enableVibration(true)
         }
         manager.createNotificationChannel(channel)

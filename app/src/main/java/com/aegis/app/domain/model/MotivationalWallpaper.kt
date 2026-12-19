@@ -8,7 +8,7 @@ import androidx.compose.ui.graphics.Color
 data class MotivationalWallpaper(
     val id: String,
     val quote: String,
-    val author: String = "Aegis Focus",
+    val author: String = "Ekagra Focus",
     val category: String = "Discipline",
     val isCustom: Boolean = false,
     val gradientColorStart: Long = 0xFF1E1B4BL,
@@ -73,7 +73,7 @@ data class MotivationalWallpaper(
             MotivationalWallpaper(
                 id = "preset_7",
                 quote = "Every instant of distraction is a piece of your ambition traded away.",
-                author = "Aegis Wisdom",
+                author = "Ekagra Wisdom",
                 category = "Mindset",
                 isCustom = false,
                 gradientColorStart = 0xFF312E81L,

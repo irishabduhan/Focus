@@ -11,7 +11,7 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.aegis.app"
+        applicationId = "com.ekagra.app"
         minSdk = 29
         targetSdk = 36
         versionCode = 1

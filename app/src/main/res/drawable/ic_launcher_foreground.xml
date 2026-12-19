@@ -3,16 +3,28 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Shield shape -->
+    <!-- Outer Shield in Emerald Green -->
     <path
-        android:fillColor="#7C4DFF"
-        android:pathData="M54,22 L30,32 L30,52 C30,68 40,82 54,86 C68,82 78,68 78,52 L78,32 Z" />
-    <!-- Inner shield -->
+        android:fillColor="#10B981"
+        android:pathData="M54,18 L26,30 L26,54 C26,72 38,88 54,92 C70,88 82,72 82,54 L82,30 Z" />
+    <!-- Inner Shield in Deep Forest Green -->
     <path
-        android:fillColor="#B388FF"
-        android:pathData="M54,28 L35,36 L35,52 C35,65 43,77 54,80 C65,77 73,65 73,52 L73,36 Z" />
-    <!-- Lock icon -->
+        android:fillColor="#047857"
+        android:pathData="M54,24 L31,34 L31,54 C31,69 41,83 54,86 C67,83 77,69 77,54 L77,34 Z" />
+    <!-- Tree Trunk -->
     <path
-        android:fillColor="#1A1B2E"
-        android:pathData="M48,55 L48,50 C48,46.7 50.7,44 54,44 C57.3,44 60,46.7 60,50 L60,55 L62,55 C63.1,55 64,55.9 64,57 L64,67 C64,68.1 63.1,69 62,69 L46,69 C44.9,69 44,68.1 44,67 L44,57 C44,55.9 44.9,55 46,55 Z M51,50 C51,48.3 52.3,47 54,47 C55.7,47 57,48.3 57,50 L57,55 L51,55 Z" />
+        android:fillColor="#6EE7B7"
+        android:pathData="M51,65 L57,65 L57,78 C57,79.1 56.1,80 55,80 L53,80 C51.9,80 51,79.1 51,78 Z" />
+    <!-- Tree Canopy - Bottom Layer -->
+    <path
+        android:fillColor="#34D399"
+        android:pathData="M54,48 L73,67 L35,67 Z" />
+    <!-- Tree Canopy - Middle Layer -->
+    <path
+        android:fillColor="#A7F3D0"
+        android:pathData="M54,39 L67,55 L41,55 Z" />
+    <!-- Tree Canopy - Top Layer -->
+    <path
+        android:fillColor="#ECFDF5"
+        android:pathData="M54,30 L61,42 L47,42 Z" />
 </vector>

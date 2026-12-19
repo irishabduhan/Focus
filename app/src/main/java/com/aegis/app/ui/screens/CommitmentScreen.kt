@@ -165,9 +165,9 @@ fun CommitmentScreen(
                             "On a normal Android device, enforcement relies on permissions " +
                             "you control. The commitment cannot be made truly tamper-proof:\n\n" +
                             "• You could revoke Usage Access or Overlay permissions\n" +
-                            "• You could force-stop or uninstall Aegis\n" +
+                            "• You could force-stop or uninstall Ekagra\n" +
                             "• You could clear app data\n\n" +
-                            "Aegis detects these actions and warns you, but cannot prevent " +
+                            "Ekagra detects these actions and warns you, but cannot prevent " +
                             "a determined device owner from bypassing restrictions. " +
                             "The goal is to prevent impulsive changes, not physical lockout.",
                             style = MaterialTheme.typography.bodySmall,

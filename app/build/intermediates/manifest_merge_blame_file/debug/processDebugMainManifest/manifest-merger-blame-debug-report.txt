@@ -1,6 +1,6 @@
 1<?xml version="1.0" encoding="utf-8"?>
 2<manifest xmlns:android="http://schemas.android.com/apk/res/android"
-3    package="com.aegis.app"
+3    package="com.ekagra.app"
 4    android:versionCode="1"
 5    android:versionName="1.0.0" >
 6
@@ -10,56 +10,56 @@
 10
 11    <!-- Scoped package visibility for installed launchable apps (Android 11+) -->
 12    <queries>
-12-->C:\Users\risha\Desktop\Aethis\app\src\main\AndroidManifest.xml:6:5-11:15
+12-->C:\Users\risha\Desktop\Ekagra\app\src\main\AndroidManifest.xml:6:5-11:15
 13        <intent>
-13-->C:\Users\risha\Desktop\Aethis\app\src\main\AndroidManifest.xml:7:9-10:18
+13-->C:\Users\risha\Desktop\Ekagra\app\src\main\AndroidManifest.xml:7:9-10:18
 14            <action android:name="android.intent.action.MAIN" />
-14-->C:\Users\risha\Desktop\Aethis\app\src\main\AndroidManifest.xml:8:13-65
-14-->C:\Users\risha\Desktop\Aethis\app\src\main\AndroidManifest.xml:8:21-62
+14-->C:\Users\risha\Desktop\Ekagra\app\src\main\AndroidManifest.xml:8:13-65
+14-->C:\Users\risha\Desktop\Ekagra\app\src\main\AndroidManifest.xml:8:21-62
 15
 16            <category android:name="android.intent.category.LAUNCHER" />
-16-->C:\Users\risha\Desktop\Aethis\app\src\main\AndroidManifest.xml:9:13-73
-16-->C:\Users\risha\Desktop\Aethis\app\src\main\AndroidManifest.xml:9:23-70
+16-->C:\Users\risha\Desktop\Ekagra\app\src\main\AndroidManifest.xml:9:13-73
+16-->C:\Users\risha\Desktop\Ekagra\app\src\main\AndroidManifest.xml:9:23-70
 17        </intent>
 18    </queries>
 19
 20    <!-- Query installed apps permission fallback -->
 21    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
-21-->C:\Users\risha\Desktop\Aethis\app\src\main\AndroidManifest.xml:14:5-15:53
-21-->C:\Users\risha\Desktop\Aethis\app\src\main\AndroidManifest.xml:14:22-74
+21-->C:\Users\risha\Desktop\Ekagra\app\src\main\AndroidManifest.xml:14:5-15:53
+21-->C:\Users\risha\Desktop\Ekagra\app\src\main\AndroidManifest.xml:14:22-74
 22
 23    <!-- Usage stats access for foreground app detection -->
 24    <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" />
-24-->C:\Users\risha\Desktop\Aethis\app\src\main\AndroidManifest.xml:18:5-19:47
-24-->C:\Users\risha\Desktop\Aethis\app\src\main\AndroidManifest.xml:18:22-75
+24-->C:\Users\risha\Desktop\Ekagra\app\src\main\AndroidManifest.xml:18:5-19:47
+24-->C:\Users\risha\Desktop\Ekagra\app\src\main\AndroidManifest.xml:18:22-75
 25
 26    <!-- Foreground service permission for enforcement -->
 27    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
-27-->C:\Users\risha\Desktop\Aethis\app\src\main\AndroidManifest.xml:22:5-77
-27-->C:\Users\risha\Desktop\Aethis\app\src\main\AndroidManifest.xml:22:22-74
+27-->C:\Users\risha\Desktop\Ekagra\app\src\main\AndroidManifest.xml:22:5-77
+27-->C:\Users\risha\Desktop\Ekagra\app\src\main\AndroidManifest.xml:22:22-74
 28    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
-28-->C:\Users\risha\Desktop\Aethis\app\src\main\AndroidManifest.xml:23:5-89
-28-->C:\Users\risha\Desktop\Aethis\app\src\main\AndroidManifest.xml:23:22-86
+28-->C:\Users\risha\Desktop\Ekagra\app\src\main\AndroidManifest.xml:23:5-89
+28-->C:\Users\risha\Desktop\Ekagra\app\src\main\AndroidManifest.xml:23:22-86
 29
 30    <!-- Post notifications (Android 13+) -->
 31    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-31-->C:\Users\risha\Desktop\Aethis\app\src\main\AndroidManifest.xml:26:5-77
-31-->C:\Users\risha\Desktop\Aethis\app\src\main\AndroidManifest.xml:26:22-74
+31-->C:\Users\risha\Desktop\Ekagra\app\src\main\AndroidManifest.xml:26:5-77
+31-->C:\Users\risha\Desktop\Ekagra\app\src\main\AndroidManifest.xml:26:22-74
 32
 33    <!-- Receive boot completed for reboot recovery -->
 34    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
-34-->C:\Users\risha\Desktop\Aethis\app\src\main\AndroidManifest.xml:29:5-81
-34-->C:\Users\risha\Desktop\Aethis\app\src\main\AndroidManifest.xml:29:22-78
+34-->C:\Users\risha\Desktop\Ekagra\app\src\main\AndroidManifest.xml:29:5-81
+34-->C:\Users\risha\Desktop\Ekagra\app\src\main\AndroidManifest.xml:29:22-78
 35
 36    <!-- Overlay permission for blocking screen -->
 37    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
-37-->C:\Users\risha\Desktop\Aethis\app\src\main\AndroidManifest.xml:32:5-78
-37-->C:\Users\risha\Desktop\Aethis\app\src\main\AndroidManifest.xml:32:22-75
+37-->C:\Users\risha\Desktop\Ekagra\app\src\main\AndroidManifest.xml:32:5-78
+37-->C:\Users\risha\Desktop\Ekagra\app\src\main\AndroidManifest.xml:32:22-75
 38
 39    <!-- Request ignore battery optimizations -->
 40    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
-40-->C:\Users\risha\Desktop\Aethis\app\src\main\AndroidManifest.xml:35:5-95
-40-->C:\Users\risha\Desktop\Aethis\app\src\main\AndroidManifest.xml:35:22-92
+40-->C:\Users\risha\Desktop\Ekagra\app\src\main\AndroidManifest.xml:35:5-95
+40-->C:\Users\risha\Desktop\Ekagra\app\src\main\AndroidManifest.xml:35:22-92
 41    <uses-permission android:name="android.permission.INTERNET" />
 41-->[com.google.firebase:firebase-auth:23.2.0] C:\Users\risha\.gradle\caches\8.13\transforms\4d599dd27fc70579ccbc376bc0d18fb3\transformed\firebase-auth-23.2.0\AndroidManifest.xml:25:5-67
 41-->[com.google.firebase:firebase-auth:23.2.0] C:\Users\risha\.gradle\caches\8.13\transforms\4d599dd27fc70579ccbc376bc0d18fb3\transformed\firebase-auth-23.2.0\AndroidManifest.xml:25:22-64
@@ -75,12 +75,12 @@
 45
 46    <permission
 46-->[androidx.core:core:1.15.0] C:\Users\risha\.gradle\caches\8.13\transforms\6c25a6a3c4af40510f0f731f0cc735fc\transformed\core-1.15.0\AndroidManifest.xml:22:5-24:47
-47        android:name="com.aegis.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+47        android:name="com.ekagra.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
 47-->[androidx.core:core:1.15.0] C:\Users\risha\.gradle\caches\8.13\transforms\6c25a6a3c4af40510f0f731f0cc735fc\transformed\core-1.15.0\AndroidManifest.xml:23:9-81
 48        android:protectionLevel="signature" />
 48-->[androidx.core:core:1.15.0] C:\Users\risha\.gradle\caches\8.13\transforms\6c25a6a3c4af40510f0f731f0cc735fc\transformed\core-1.15.0\AndroidManifest.xml:24:9-44
 49
-50    <uses-permission android:name="com.aegis.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" />
+50    <uses-permission android:name="com.ekagra.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" />
 50-->[androidx.core:core:1.15.0] C:\Users\risha\.gradle\caches\8.13\transforms\6c25a6a3c4af40510f0f731f0cc735fc\transformed\core-1.15.0\AndroidManifest.xml:26:5-97
 50-->[androidx.core:core:1.15.0] C:\Users\risha\.gradle\caches\8.13\transforms\6c25a6a3c4af40510f0f731f0cc735fc\transformed\core-1.15.0\AndroidManifest.xml:26:22-94
 51    <uses-permission android:name="com.google.android.providers.gsf.permission.READ_GSERVICES" />
@@ -88,143 +88,143 @@
 51-->[com.google.android.recaptcha:recaptcha:18.6.1] C:\Users\risha\.gradle\caches\8.13\transforms\baab88660046a71c1e19cc311e2a103b\transformed\recaptcha-18.6.1\AndroidManifest.xml:9:22-95
 52
 53    <application
-53-->C:\Users\risha\Desktop\Aethis\app\src\main\AndroidManifest.xml:37:5-114:19
+53-->C:\Users\risha\Desktop\Ekagra\app\src\main\AndroidManifest.xml:37:5-114:19
 54        android:name="com.aegis.app.AegisApplication"
-54-->C:\Users\risha\Desktop\Aethis\app\src\main\AndroidManifest.xml:38:9-41
+54-->C:\Users\risha\Desktop\Ekagra\app\src\main\AndroidManifest.xml:38:9-41
 55        android:allowBackup="true"
-55-->C:\Users\risha\Desktop\Aethis\app\src\main\AndroidManifest.xml:39:9-35
+55-->C:\Users\risha\Desktop\Ekagra\app\src\main\AndroidManifest.xml:39:9-35
 56        android:appComponentFactory="androidx.core.app.CoreComponentFactory"
 56-->[androidx.core:core:1.15.0] C:\Users\risha\.gradle\caches\8.13\transforms\6c25a6a3c4af40510f0f731f0cc735fc\transformed\core-1.15.0\AndroidManifest.xml:28:18-86
 57        android:debuggable="true"
 58        android:extractNativeLibs="false"
 59        android:icon="@mipmap/ic_launcher"
-59-->C:\Users\risha\Desktop\Aethis\app\src\main\AndroidManifest.xml:40:9-43
+59-->C:\Users\risha\Desktop\Ekagra\app\src\main\AndroidManifest.xml:40:9-43
 60        android:label="@string/app_name"
-60-->C:\Users\risha\Desktop\Aethis\app\src\main\AndroidManifest.xml:41:9-41
+60-->C:\Users\risha\Desktop\Ekagra\app\src\main\AndroidManifest.xml:41:9-41
 61        android:roundIcon="@mipmap/ic_launcher_round"
-61-->C:\Users\risha\Desktop\Aethis\app\src\main\AndroidManifest.xml:42:9-54
+61-->C:\Users\risha\Desktop\Ekagra\app\src\main\AndroidManifest.xml:42:9-54
 62        android:supportsRtl="true"
-62-->C:\Users\risha\Desktop\Aethis\app\src\main\AndroidManifest.xml:43:9-35
+62-->C:\Users\risha\Desktop\Ekagra\app\src\main\AndroidManifest.xml:43:9-35
 63        android:testOnly="true"
-64        android:theme="@style/Theme.Aegis" >
-64-->C:\Users\risha\Desktop\Aethis\app\src\main\AndroidManifest.xml:44:9-43
+64        android:theme="@style/Theme.Ekagra" >
+64-->C:\Users\risha\Desktop\Ekagra\app\src\main\AndroidManifest.xml:44:9-44
 65        <activity
-65-->C:\Users\risha\Desktop\Aethis\app\src\main\AndroidManifest.xml:47:9-55:20
+65-->C:\Users\risha\Desktop\Ekagra\app\src\main\AndroidManifest.xml:47:9-55:20
 66            android:name="com.aegis.app.ui.MainActivity"
-66-->C:\Users\risha\Desktop\Aethis\app\src\main\AndroidManifest.xml:48:13-44
+66-->C:\Users\risha\Desktop\Ekagra\app\src\main\AndroidManifest.xml:48:13-44
 67            android:exported="true"
-67-->C:\Users\risha\Desktop\Aethis\app\src\main\AndroidManifest.xml:49:13-36
-68            android:theme="@style/Theme.Aegis" >
-68-->C:\Users\risha\Desktop\Aethis\app\src\main\AndroidManifest.xml:50:13-47
+67-->C:\Users\risha\Desktop\Ekagra\app\src\main\AndroidManifest.xml:49:13-36
+68            android:theme="@style/Theme.Ekagra" >
+68-->C:\Users\risha\Desktop\Ekagra\app\src\main\AndroidManifest.xml:50:13-48
 69            <intent-filter>
-69-->C:\Users\risha\Desktop\Aethis\app\src\main\AndroidManifest.xml:51:13-54:29
+69-->C:\Users\risha\Desktop\Ekagra\app\src\main\AndroidManifest.xml:51:13-54:29
 70                <action android:name="android.intent.action.MAIN" />
-70-->C:\Users\risha\Desktop\Aethis\app\src\main\AndroidManifest.xml:8:13-65
-70-->C:\Users\risha\Desktop\Aethis\app\src\main\AndroidManifest.xml:8:21-62
+70-->C:\Users\risha\Desktop\Ekagra\app\src\main\AndroidManifest.xml:8:13-65
+70-->C:\Users\risha\Desktop\Ekagra\app\src\main\AndroidManifest.xml:8:21-62
 71
 72                <category android:name="android.intent.category.LAUNCHER" />
-72-->C:\Users\risha\Desktop\Aethis\app\src\main\AndroidManifest.xml:9:13-73
-72-->C:\Users\risha\Desktop\Aethis\app\src\main\AndroidManifest.xml:9:23-70
+72-->C:\Users\risha\Desktop\Ekagra\app\src\main\AndroidManifest.xml:9:13-73
+72-->C:\Users\risha\Desktop\Ekagra\app\src\main\AndroidManifest.xml:9:23-70
 73            </intent-filter>
 74        </activity>
 75
 76        <!-- Blocking overlay activity -->
 77        <activity
-77-->C:\Users\risha\Desktop\Aethis\app\src\main\AndroidManifest.xml:58:9-63:50
+77-->C:\Users\risha\Desktop\Ekagra\app\src\main\AndroidManifest.xml:58:9-63:51
 78            android:name="com.aegis.app.ui.blocking.BlockingActivity"
-78-->C:\Users\risha\Desktop\Aethis\app\src\main\AndroidManifest.xml:59:13-57
+78-->C:\Users\risha\Desktop\Ekagra\app\src\main\AndroidManifest.xml:59:13-57
 79            android:excludeFromRecents="true"
-79-->C:\Users\risha\Desktop\Aethis\app\src\main\AndroidManifest.xml:61:13-46
+79-->C:\Users\risha\Desktop\Ekagra\app\src\main\AndroidManifest.xml:61:13-46
 80            android:exported="false"
-80-->C:\Users\risha\Desktop\Aethis\app\src\main\AndroidManifest.xml:60:13-37
+80-->C:\Users\risha\Desktop\Ekagra\app\src\main\AndroidManifest.xml:60:13-37
 81            android:launchMode="singleInstance"
-81-->C:\Users\risha\Desktop\Aethis\app\src\main\AndroidManifest.xml:62:13-48
-82            android:theme="@style/Theme.Aegis" />
-82-->C:\Users\risha\Desktop\Aethis\app\src\main\AndroidManifest.xml:63:13-47
+81-->C:\Users\risha\Desktop\Ekagra\app\src\main\AndroidManifest.xml:62:13-48
+82            android:theme="@style/Theme.Ekagra" />
+82-->C:\Users\risha\Desktop\Ekagra\app\src\main\AndroidManifest.xml:63:13-48
 83
 84        <!-- Trampoline for verifying authorization on notification tap -->
 85        <activity
-85-->C:\Users\risha\Desktop\Aethis\app\src\main\AndroidManifest.xml:66:9-70:75
+85-->C:\Users\risha\Desktop\Ekagra\app\src\main\AndroidManifest.xml:66:9-70:75
 86            android:name="com.aegis.app.ui.blocking.CycleAppLaunchActivity"
-86-->C:\Users\risha\Desktop\Aethis\app\src\main\AndroidManifest.xml:67:13-63
+86-->C:\Users\risha\Desktop\Ekagra\app\src\main\AndroidManifest.xml:67:13-63
 87            android:excludeFromRecents="true"
-87-->C:\Users\risha\Desktop\Aethis\app\src\main\AndroidManifest.xml:69:13-46
+87-->C:\Users\risha\Desktop\Ekagra\app\src\main\AndroidManifest.xml:69:13-46
 88            android:exported="false"
-88-->C:\Users\risha\Desktop\Aethis\app\src\main\AndroidManifest.xml:68:13-37
+88-->C:\Users\risha\Desktop\Ekagra\app\src\main\AndroidManifest.xml:68:13-37
 89            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
-89-->C:\Users\risha\Desktop\Aethis\app\src\main\AndroidManifest.xml:70:13-72
+89-->C:\Users\risha\Desktop\Ekagra\app\src\main\AndroidManifest.xml:70:13-72
 90
 91        <!-- Enforcement foreground service -->
 92        <service
-92-->C:\Users\risha\Desktop\Aethis\app\src\main\AndroidManifest.xml:73:9-81:19
+92-->C:\Users\risha\Desktop\Ekagra\app\src\main\AndroidManifest.xml:73:9-81:19
 93            android:name="com.aegis.app.enforcement.EnforcementService"
-93-->C:\Users\risha\Desktop\Aethis\app\src\main\AndroidManifest.xml:74:13-59
+93-->C:\Users\risha\Desktop\Ekagra\app\src\main\AndroidManifest.xml:74:13-59
 94            android:enabled="true"
-94-->C:\Users\risha\Desktop\Aethis\app\src\main\AndroidManifest.xml:75:13-35
+94-->C:\Users\risha\Desktop\Ekagra\app\src\main\AndroidManifest.xml:75:13-35
 95            android:exported="false"
-95-->C:\Users\risha\Desktop\Aethis\app\src\main\AndroidManifest.xml:76:13-37
+95-->C:\Users\risha\Desktop\Ekagra\app\src\main\AndroidManifest.xml:76:13-37
 96            android:foregroundServiceType="specialUse" >
-96-->C:\Users\risha\Desktop\Aethis\app\src\main\AndroidManifest.xml:77:13-55
+96-->C:\Users\risha\Desktop\Ekagra\app\src\main\AndroidManifest.xml:77:13-55
 97            <property
-97-->C:\Users\risha\Desktop\Aethis\app\src\main\AndroidManifest.xml:78:13-80:139
+97-->C:\Users\risha\Desktop\Ekagra\app\src\main\AndroidManifest.xml:78:13-80:139
 98                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-98-->C:\Users\risha\Desktop\Aethis\app\src\main\AndroidManifest.xml:79:17-76
+98-->C:\Users\risha\Desktop\Ekagra\app\src\main\AndroidManifest.xml:79:17-76
 99                android:value="App usage restriction enforcement - monitors foreground app to enforce user-configured access schedules" />
-99-->C:\Users\risha\Desktop\Aethis\app\src\main\AndroidManifest.xml:80:17-136
+99-->C:\Users\risha\Desktop\Ekagra\app\src\main\AndroidManifest.xml:80:17-136
 100        </service>
 101
 102        <!-- Boot receiver for reboot recovery -->
 103        <receiver
-103-->C:\Users\risha\Desktop\Aethis\app\src\main\AndroidManifest.xml:84:9-92:20
+103-->C:\Users\risha\Desktop\Ekagra\app\src\main\AndroidManifest.xml:84:9-92:20
 104            android:name="com.aegis.app.enforcement.BootReceiver"
-104-->C:\Users\risha\Desktop\Aethis\app\src\main\AndroidManifest.xml:85:13-53
+104-->C:\Users\risha\Desktop\Ekagra\app\src\main\AndroidManifest.xml:85:13-53
 105            android:enabled="true"
-105-->C:\Users\risha\Desktop\Aethis\app\src\main\AndroidManifest.xml:86:13-35
+105-->C:\Users\risha\Desktop\Ekagra\app\src\main\AndroidManifest.xml:86:13-35
 106            android:exported="true" >
-106-->C:\Users\risha\Desktop\Aethis\app\src\main\AndroidManifest.xml:87:13-36
+106-->C:\Users\risha\Desktop\Ekagra\app\src\main\AndroidManifest.xml:87:13-36
 107            <intent-filter>
-107-->C:\Users\risha\Desktop\Aethis\app\src\main\AndroidManifest.xml:88:13-91:29
+107-->C:\Users\risha\Desktop\Ekagra\app\src\main\AndroidManifest.xml:88:13-91:29
 108                <action android:name="android.intent.action.BOOT_COMPLETED" />
-108-->C:\Users\risha\Desktop\Aethis\app\src\main\AndroidManifest.xml:89:17-79
-108-->C:\Users\risha\Desktop\Aethis\app\src\main\AndroidManifest.xml:89:25-76
+108-->C:\Users\risha\Desktop\Ekagra\app\src\main\AndroidManifest.xml:89:17-79
+108-->C:\Users\risha\Desktop\Ekagra\app\src\main\AndroidManifest.xml:89:25-76
 109                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
-109-->C:\Users\risha\Desktop\Aethis\app\src\main\AndroidManifest.xml:90:17-84
-109-->C:\Users\risha\Desktop\Aethis\app\src\main\AndroidManifest.xml:90:25-81
+109-->C:\Users\risha\Desktop\Ekagra\app\src\main\AndroidManifest.xml:90:17-84
+109-->C:\Users\risha\Desktop\Ekagra\app\src\main\AndroidManifest.xml:90:25-81
 110            </intent-filter>
 111        </receiver>
 112
 113        <!-- Time change receiver -->
 114        <receiver
-114-->C:\Users\risha\Desktop\Aethis\app\src\main\AndroidManifest.xml:95:9-103:20
+114-->C:\Users\risha\Desktop\Ekagra\app\src\main\AndroidManifest.xml:95:9-103:20
 115            android:name="com.aegis.app.enforcement.TimeChangeReceiver"
-115-->C:\Users\risha\Desktop\Aethis\app\src\main\AndroidManifest.xml:96:13-59
+115-->C:\Users\risha\Desktop\Ekagra\app\src\main\AndroidManifest.xml:96:13-59
 116            android:enabled="true"
-116-->C:\Users\risha\Desktop\Aethis\app\src\main\AndroidManifest.xml:97:13-35
+116-->C:\Users\risha\Desktop\Ekagra\app\src\main\AndroidManifest.xml:97:13-35
 117            android:exported="true" >
-117-->C:\Users\risha\Desktop\Aethis\app\src\main\AndroidManifest.xml:98:13-36
+117-->C:\Users\risha\Desktop\Ekagra\app\src\main\AndroidManifest.xml:98:13-36
 118            <intent-filter>
-118-->C:\Users\risha\Desktop\Aethis\app\src\main\AndroidManifest.xml:99:13-102:29
+118-->C:\Users\risha\Desktop\Ekagra\app\src\main\AndroidManifest.xml:99:13-102:29
 119                <action android:name="android.intent.action.TIME_SET" />
-119-->C:\Users\risha\Desktop\Aethis\app\src\main\AndroidManifest.xml:100:17-73
-119-->C:\Users\risha\Desktop\Aethis\app\src\main\AndroidManifest.xml:100:25-70
+119-->C:\Users\risha\Desktop\Ekagra\app\src\main\AndroidManifest.xml:100:17-73
+119-->C:\Users\risha\Desktop\Ekagra\app\src\main\AndroidManifest.xml:100:25-70
 120                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
-120-->C:\Users\risha\Desktop\Aethis\app\src\main\AndroidManifest.xml:101:17-81
-120-->C:\Users\risha\Desktop\Aethis\app\src\main\AndroidManifest.xml:101:25-78
+120-->C:\Users\risha\Desktop\Ekagra\app\src\main\AndroidManifest.xml:101:17-81
+120-->C:\Users\risha\Desktop\Ekagra\app\src\main\AndroidManifest.xml:101:25-78
 121            </intent-filter>
 122        </receiver>
 123
 124        <!-- Firebase Cloud Messaging Service -->
 125        <service
-125-->C:\Users\risha\Desktop\Aethis\app\src\main\AndroidManifest.xml:106:9-112:19
+125-->C:\Users\risha\Desktop\Ekagra\app\src\main\AndroidManifest.xml:106:9-112:19
 126            android:name="com.aegis.app.enforcement.AegisFirebaseMessagingService"
-126-->C:\Users\risha\Desktop\Aethis\app\src\main\AndroidManifest.xml:107:13-70
+126-->C:\Users\risha\Desktop\Ekagra\app\src\main\AndroidManifest.xml:107:13-70
 127            android:exported="false" >
-127-->C:\Users\risha\Desktop\Aethis\app\src\main\AndroidManifest.xml:108:13-37
+127-->C:\Users\risha\Desktop\Ekagra\app\src\main\AndroidManifest.xml:108:13-37
 128            <intent-filter>
-128-->C:\Users\risha\Desktop\Aethis\app\src\main\AndroidManifest.xml:109:13-111:29
+128-->C:\Users\risha\Desktop\Ekagra\app\src\main\AndroidManifest.xml:109:13-111:29
 129                <action android:name="com.google.firebase.MESSAGING_EVENT" />
-129-->C:\Users\risha\Desktop\Aethis\app\src\main\AndroidManifest.xml:110:17-78
-129-->C:\Users\risha\Desktop\Aethis\app\src\main\AndroidManifest.xml:110:25-75
+129-->C:\Users\risha\Desktop\Ekagra\app\src\main\AndroidManifest.xml:110:17-78
+129-->C:\Users\risha\Desktop\Ekagra\app\src\main\AndroidManifest.xml:110:25-75
 130            </intent-filter>
 131        </service>
 132
@@ -435,10 +435,10 @@
 241            android:exported="false" >
 241-->[com.google.firebase:firebase-messaging:24.1.0] C:\Users\risha\.gradle\caches\8.13\transforms\bb02b92a626f0fc8ba64ba2317e2025a\transformed\firebase-messaging-24.1.0\AndroidManifest.xml:49:13-37
 242            <intent-filter android:priority="-500" >
-242-->C:\Users\risha\Desktop\Aethis\app\src\main\AndroidManifest.xml:109:13-111:29
+242-->C:\Users\risha\Desktop\Ekagra\app\src\main\AndroidManifest.xml:109:13-111:29
 243                <action android:name="com.google.firebase.MESSAGING_EVENT" />
-243-->C:\Users\risha\Desktop\Aethis\app\src\main\AndroidManifest.xml:110:17-78
-243-->C:\Users\risha\Desktop\Aethis\app\src\main\AndroidManifest.xml:110:25-75
+243-->C:\Users\risha\Desktop\Ekagra\app\src\main\AndroidManifest.xml:110:17-78
+243-->C:\Users\risha\Desktop\Ekagra\app\src\main\AndroidManifest.xml:110:25-75
 244            </intent-filter>
 245        </service>
 246
@@ -446,7 +446,7 @@
 247-->[com.google.firebase:firebase-common:21.0.0] C:\Users\risha\.gradle\caches\8.13\transforms\3f9e661bbb8f33cd393e8aca693c497e\transformed\firebase-common-21.0.0\AndroidManifest.xml:23:9-28:39
 248            android:name="com.google.firebase.provider.FirebaseInitProvider"
 248-->[com.google.firebase:firebase-common:21.0.0] C:\Users\risha\.gradle\caches\8.13\transforms\3f9e661bbb8f33cd393e8aca693c497e\transformed\firebase-common-21.0.0\AndroidManifest.xml:24:13-77
-249            android:authorities="com.aegis.app.firebaseinitprovider"
+249            android:authorities="com.ekagra.app.firebaseinitprovider"
 249-->[com.google.firebase:firebase-common:21.0.0] C:\Users\risha\.gradle\caches\8.13\transforms\3f9e661bbb8f33cd393e8aca693c497e\transformed\firebase-common-21.0.0\AndroidManifest.xml:25:13-72
 250            android:directBootAware="true"
 250-->[com.google.firebase:firebase-common:21.0.0] C:\Users\risha\.gradle\caches\8.13\transforms\3f9e661bbb8f33cd393e8aca693c497e\transformed\firebase-common-21.0.0\AndroidManifest.xml:26:13-43
@@ -532,7 +532,7 @@
 295-->[androidx.emoji2:emoji2:1.3.0] C:\Users\risha\.gradle\caches\8.13\transforms\f60df3267cedd999131ed1e94143681f\transformed\emoji2-1.3.0\AndroidManifest.xml:24:9-32:20
 296            android:name="androidx.startup.InitializationProvider"
 296-->[androidx.emoji2:emoji2:1.3.0] C:\Users\risha\.gradle\caches\8.13\transforms\f60df3267cedd999131ed1e94143681f\transformed\emoji2-1.3.0\AndroidManifest.xml:25:13-67
-297            android:authorities="com.aegis.app.androidx-startup"
+297            android:authorities="com.ekagra.app.androidx-startup"
 297-->[androidx.emoji2:emoji2:1.3.0] C:\Users\risha\.gradle\caches\8.13\transforms\f60df3267cedd999131ed1e94143681f\transformed\emoji2-1.3.0\AndroidManifest.xml:26:13-68
 298            android:exported="false" >
 298-->[androidx.emoji2:emoji2:1.3.0] C:\Users\risha\.gradle\caches\8.13\transforms\f60df3267cedd999131ed1e94143681f\transformed\emoji2-1.3.0\AndroidManifest.xml:27:13-37

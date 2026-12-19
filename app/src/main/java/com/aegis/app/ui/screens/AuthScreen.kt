@@ -51,7 +51,7 @@ fun AuthScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(if (isRegisterMode) "Create Aegis Account" else "Sign In") },
+                title = { Text(if (isRegisterMode) "Create Ekagra Account" else "Sign In") },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
@@ -81,7 +81,7 @@ fun AuthScreen(
             )
 
             Text(
-                if (isRegisterMode) "Join Aegis" else "Welcome Back",
+                if (isRegisterMode) "Join Ekagra" else "Welcome Back",
                 style = MaterialTheme.typography.headlineMedium,
                 fontWeight = FontWeight.Bold,
                 color = TextPrimary
@@ -136,7 +136,7 @@ fun AuthScreen(
                                 isUserIdAvailable = false
                                 availabilityStatus = null
                             },
-                            label = { Text("Aegis UserID (4-20 chars)") },
+                            label = { Text("Ekagra UserID (4-20 chars)") },
                             placeholder = { Text("e.g. rishab_duhan") },
                             leadingIcon = { Icon(Icons.Filled.AlternateEmail, null) },
                             singleLine = true,

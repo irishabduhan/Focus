@@ -36,7 +36,7 @@ fun SettingsScreen(
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
 
-    // Automatically recheck actual permissions when user returns to Aegis from Settings
+    // Automatically recheck actual permissions when user returns to Ekagra from Settings
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
@@ -85,7 +85,7 @@ fun SettingsScreen(
                 PermissionCard(
                     title = "Usage Data Access",
                     description = "Required to detect which app is in the foreground. " +
-                                "Without this, Aegis cannot enforce restrictions.",
+                                "Without this, Ekagra cannot enforce restrictions.",
                     icon = Icons.Outlined.DataUsage,
                     isGranted = permissionStatus.usageStatsGranted,
                     isCritical = true,
@@ -262,9 +262,9 @@ fun SettingsScreen(
                         )
                         Spacer(Modifier.height(8.dp))
                         Text(
-                            "Aegis uses Android's UsageStatsManager API to detect the current " +
+                            "Ekagra uses Android's UsageStatsManager API to detect the current " +
                             "foreground application. When a restricted app is detected outside " +
-                            "its allowed time window, Aegis immediately shows a blocking screen.\n\n" +
+                            "its allowed time window, Ekagra immediately shows a blocking screen.\n\n" +
                             "A foreground service runs to perform periodic checks. The service " +
                             "automatically restarts after device reboots if an active commitment exists.",
                             style = MaterialTheme.typography.bodySmall,
@@ -336,8 +336,8 @@ fun SettingsScreen(
                             "The commitment is stored in durable database storage."
                         )
                         ScenarioItem(
-                            "Aegis is force-stopped",
-                            "Enforcement temporarily stops. Opening Aegis or the next boot " +
+                            "Ekagra is force-stopped",
+                            "Enforcement temporarily stops. Opening Ekagra or the next boot " +
                             "restarts enforcement. The commitment is not affected."
                         )
                         ScenarioItem(
@@ -347,7 +347,7 @@ fun SettingsScreen(
                         )
                         ScenarioItem(
                             "The system clock is changed",
-                            "Aegis uses both wall-clock and monotonic elapsed time " +
+                            "Ekagra uses both wall-clock and monotonic elapsed time " +
                             "to validate the commitment, making it resistant to simple " +
                             "clock changes. After a reboot, only wall-clock time is available."
                         )
@@ -370,7 +370,7 @@ fun SettingsScreen(
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Text(
-                            "Aegis",
+                            "Ekagra",
                             style = MaterialTheme.typography.titleLarge,
                             color = AegisPurple,
                             fontWeight = FontWeight.Bold

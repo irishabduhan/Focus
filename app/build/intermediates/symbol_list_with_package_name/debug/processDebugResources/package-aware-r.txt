@@ -386,7 +386,7 @@ style TextAppearance_Compat_Notification_Info
 style TextAppearance_Compat_Notification_Line2
 style TextAppearance_Compat_Notification_Time
 style TextAppearance_Compat_Notification_Title
-style Theme_Aegis
+style Theme_Ekagra
 style Theme_Hidden
 style Theme_PlayCore_Transparent
 style Widget_Compat_NotificationActionContainer

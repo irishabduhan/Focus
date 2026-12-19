@@ -381,7 +381,7 @@ fun BlockingScreen(
             Spacer(Modifier.height(16.dp))
 
             Text(
-                "Protected by Aegis On-Demand Access Enforcement",
+                "Protected by Ekagra On-Demand Access Enforcement",
                 style = MaterialTheme.typography.labelSmall,
                 color = TextDisabled
             )

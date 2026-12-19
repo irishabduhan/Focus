@@ -182,7 +182,7 @@ fun TrustedApproversScreen(
                         )
                     }
                     Spacer(Modifier.height(8.dp))
-                    Text("Expires in 24 hours. They must enter this code in their Aegis app.", style = MaterialTheme.typography.bodySmall, color = TextSecondary)
+                    Text("Expires in 24 hours. They must enter this code in their Ekagra app.", style = MaterialTheme.typography.bodySmall, color = TextSecondary)
                 }
             },
             confirmButton = {
@@ -343,7 +343,7 @@ fun AddApproverDialog(
         title = { Text("Connect ${slot.displayName}") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("Option 1: Search by Aegis public UserID", style = MaterialTheme.typography.titleSmall)
+                Text("Option 1: Search by Ekagra public UserID", style = MaterialTheme.typography.titleSmall)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
@@ -412,7 +412,7 @@ fun AddApproverDialog(
                 HorizontalDivider(color = DarkSurfaceVariant, modifier = Modifier.padding(vertical = 4.dp))
 
                 Text("Option 2: Generate 24-hour Invitation Code", style = MaterialTheme.typography.titleSmall)
-                Text("Generate a secure code for your ${slot.displayName} to enter inside their Aegis app.", style = MaterialTheme.typography.bodySmall, color = TextSecondary)
+                Text("Generate a secure code for your ${slot.displayName} to enter inside their Ekagra app.", style = MaterialTheme.typography.bodySmall, color = TextSecondary)
                 Button(
                     onClick = onCreateInvitation,
                     modifier = Modifier.fillMaxWidth(),

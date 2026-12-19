@@ -37,8 +37,8 @@ class EnforcementService : LifecycleService() {
 
     companion object {
         private const val TAG = "AegisEnforcement"
-        const val CHANNEL_ID = "aegis_enforcement"
-        const val CHANNEL_CYCLE_ALERTS = "aegis_cycle_alerts"
+        const val CHANNEL_ID = "ekagra_enforcement"
+        const val CHANNEL_CYCLE_ALERTS = "ekagra_cycle_alerts"
         const val NOTIFICATION_ID = 1001
         const val CHECK_INTERVAL_MS = 1000L // Check every 1 second for responsive enforcement
 
@@ -61,7 +61,7 @@ class EnforcementService : LifecycleService() {
         super.onCreate()
         foregroundDetector = ForegroundAppDetector(this)
         createNotificationChannel()
-        startForeground(NOTIFICATION_ID, createNotification("Aegis protection active"))
+        startForeground(NOTIFICATION_ID, createNotification("Ekagra protection active"))
         Log.d(TAG, "EnforcementService created")
     }
 
@@ -295,7 +295,7 @@ class EnforcementService : LifecycleService() {
 
         val channel = NotificationChannel(
             CHANNEL_ID,
-            "Aegis Enforcement",
+            "Ekagra Enforcement",
             NotificationManager.IMPORTANCE_LOW
         ).apply {
             description = "Monitors app usage to enforce your committed schedule"
@@ -322,7 +322,7 @@ class EnforcementService : LifecycleService() {
         )
 
         return NotificationCompat.Builder(this, CHANNEL_ID)
-            .setContentTitle("Aegis Protection")
+            .setContentTitle("Ekagra Protection")
             .setContentText(text)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentIntent(pendingIntent)

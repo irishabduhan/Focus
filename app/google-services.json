@@ -1,21 +1,21 @@
 {
   "project_info": {
-    "project_number": "123456789012",
-    "project_id": "aegis-focus-app",
-    "storage_bucket": "aegis-focus-app.appspot.com"
+    "project_number": "979674317527",
+    "project_id": "ekagraa",
+    "storage_bucket": "ekagraa.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:123456789012:android:abcdef0123456789",
+        "mobilesdk_app_id": "1:979674317527:android:dccb172143b1f460c72692",
         "android_client_info": {
-          "package_name": "com.aegis.app"
+          "package_name": "com.ekagra.app"
         }
       },
       "oauth_client": [],
       "api_key": [
         {
-          "current_key": "AIzaSyFakeKeyPlaceholderForDevelopmentOnly"
+          "current_key": "AIzaSyDGig_Q8GGa3Llr9rvZfgxIyXxkO6CguJU"
         }
       ],
       "services": {

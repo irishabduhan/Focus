@@ -385,7 +385,7 @@ int style TextAppearance_Compat_Notification_Info 0x7f0b0006
 int style TextAppearance_Compat_Notification_Line2 0x7f0b0007
 int style TextAppearance_Compat_Notification_Time 0x7f0b0008
 int style TextAppearance_Compat_Notification_Title 0x7f0b0009
-int style Theme_Aegis 0x7f0b000a
+int style Theme_Ekagra 0x7f0b000a
 int style Theme_Hidden 0x7f0b000b
 int style Theme_PlayCore_Transparent 0x7f0b000c
 int style Widget_Compat_NotificationActionContainer 0x7f0b000d

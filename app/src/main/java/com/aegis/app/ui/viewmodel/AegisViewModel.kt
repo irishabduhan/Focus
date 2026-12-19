@@ -170,7 +170,7 @@ class AegisViewModel(application: Application) : AndroidViewModel(application) {
             val result = authRepo.register(email, pass, userId, displayName)
             result.onSuccess {
                 _currentUserProfile.value = it
-                _uiEvent.emit(UiEvent.Message("Welcome to Aegis, @${it.publicUserId}!"))
+                _uiEvent.emit(UiEvent.Message("Welcome to Ekagra, @${it.publicUserId}!"))
                 onSuccess()
             }.onFailure {
                 _uiEvent.emit(UiEvent.Error(it.message ?: "Registration failed"))

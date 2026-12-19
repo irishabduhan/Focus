@@ -32,7 +32,7 @@ exports.onUnlockRequestCreated = functions.firestore
 
     const payload = {
       notification: {
-        title: "Aegis: Urgent Unlock Request",
+        title: "Ekagra: Urgent Unlock Request",
         body: `${ownerName} requested 30-minute access to: ${appNames}. Tap to review.`
       },
       data: {
