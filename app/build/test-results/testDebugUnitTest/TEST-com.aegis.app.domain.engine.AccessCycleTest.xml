@@ -1,26 +1,26 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="com.aegis.app.domain.engine.AccessCycleTest" tests="21" skipped="0" failures="0" errors="0" timestamp="2026-12-19T20:48:27.755Z" hostname="RISHAB" time="0.112">
+<testsuite name="com.aegis.app.domain.engine.AccessCycleTest" tests="21" skipped="0" failures="0" errors="0" timestamp="2026-12-19T21:40:30.712Z" hostname="RISHAB" time="0.162">
   <properties/>
-  <testcase name="reboot after mode A cycle fully expires fails closed to ready to use" classname="com.aegis.app.domain.engine.AccessCycleTest" time="0.011"/>
-  <testcase name="full acceptance timeline operates correctly through multiple cycles" classname="com.aegis.app.domain.engine.AccessCycleTest" time="0.029"/>
+  <testcase name="reboot after mode A cycle fully expires fails closed to ready to use" classname="com.aegis.app.domain.engine.AccessCycleTest" time="0.018"/>
+  <testcase name="full acceptance timeline operates correctly through multiple cycles" classname="com.aegis.app.domain.engine.AccessCycleTest" time="0.045"/>
   <testcase name="independent per-app modes and timing execute concurrently without interference" classname="com.aegis.app.domain.engine.AccessCycleTest" time="0.001"/>
   <testcase name="mode A repeated attempts during block phase do not reset or shorten X" classname="com.aegis.app.domain.engine.AccessCycleTest" time="0.001"/>
-  <testcase name="X expiry actively blocks the app and starts Y cooldown" classname="com.aegis.app.domain.engine.AccessCycleTest" time="0.026"/>
-  <testcase name="attempts during Y do not grant access or reset cooldown" classname="com.aegis.app.domain.engine.AccessCycleTest" time="0.0"/>
+  <testcase name="X expiry actively blocks the app and starts Y cooldown" classname="com.aegis.app.domain.engine.AccessCycleTest" time="0.032"/>
+  <testcase name="attempts during Y do not grant access or reset cooldown" classname="com.aegis.app.domain.engine.AccessCycleTest" time="0.001"/>
   <testcase name="new attempt after Y grants fresh X window" classname="com.aegis.app.domain.engine.AccessCycleTest" time="0.001"/>
-  <testcase name="mode A blocks again when allowed window Y expires and resets to ready" classname="com.aegis.app.domain.engine.AccessCycleTest" time="0.008"/>
-  <testcase name="switching mode during active allowed window revokes allowed state to prevent accidental access" classname="com.aegis.app.domain.engine.AccessCycleTest" time="0.001"/>
-  <testcase name="repeated launch attempts during IN_USE_WINDOW do not extend or reset X" classname="com.aegis.app.domain.engine.AccessCycleTest" time="0.001"/>
-  <testcase name="different apps have independent timers and durations" classname="com.aegis.app.domain.engine.AccessCycleTest" time="0.0"/>
+  <testcase name="mode A blocks again when allowed window Y expires and resets to ready" classname="com.aegis.app.domain.engine.AccessCycleTest" time="0.013"/>
+  <testcase name="switching mode during active allowed window revokes allowed state to prevent accidental access" classname="com.aegis.app.domain.engine.AccessCycleTest" time="0.0"/>
+  <testcase name="repeated launch attempts during IN_USE_WINDOW do not extend or reset X" classname="com.aegis.app.domain.engine.AccessCycleTest" time="0.0"/>
+  <testcase name="different apps have independent timers and durations" classname="com.aegis.app.domain.engine.AccessCycleTest" time="0.001"/>
   <testcase name="mode A initial attempt blocks for X minutes before allowing access" classname="com.aegis.app.domain.engine.AccessCycleTest" time="0.001"/>
   <testcase name="mode A automatically transitions to allowed phase after X expires" classname="com.aegis.app.domain.engine.AccessCycleTest" time="0.001"/>
-  <testcase name="scheduled allowed window takes precedence over on-demand cycle" classname="com.aegis.app.domain.engine.AccessCycleTest" time="0.014"/>
+  <testcase name="scheduled allowed window takes precedence over on-demand cycle" classname="com.aegis.app.domain.engine.AccessCycleTest" time="0.023"/>
   <testcase name="app remains blocked after Y expires until a new attempt occurs" classname="com.aegis.app.domain.engine.AccessCycleTest" time="0.001"/>
-  <testcase name="X starts only when access is granted, not when viewing Aegis" classname="com.aegis.app.domain.engine.AccessCycleTest" time="0.0"/>
-  <testcase name="two-approver emergency authorization overrides active cooldown" classname="com.aegis.app.domain.engine.AccessCycleTest" time="0.005"/>
-  <testcase name="reboot recovery in mode A preserves active wait period and fails closed" classname="com.aegis.app.domain.engine.AccessCycleTest" time="0.0"/>
-  <testcase name="reboot after window expiry transitions to waiting without granting access" classname="com.aegis.app.domain.engine.AccessCycleTest" time="0.0"/>
-  <testcase name="reboot during cooldown preserves remaining time and does not grant access" classname="com.aegis.app.domain.engine.AccessCycleTest" time="0.001"/>
+  <testcase name="X starts only when access is granted, not when viewing Aegis" classname="com.aegis.app.domain.engine.AccessCycleTest" time="0.001"/>
+  <testcase name="two-approver emergency authorization overrides active cooldown" classname="com.aegis.app.domain.engine.AccessCycleTest" time="0.013"/>
+  <testcase name="reboot recovery in mode A preserves active wait period and fails closed" classname="com.aegis.app.domain.engine.AccessCycleTest" time="0.001"/>
+  <testcase name="reboot after window expiry transitions to waiting without granting access" classname="com.aegis.app.domain.engine.AccessCycleTest" time="0.001"/>
+  <testcase name="reboot during cooldown preserves remaining time and does not grant access" classname="com.aegis.app.domain.engine.AccessCycleTest" time="0.0"/>
   <testcase name="access begins immediately on an eligible attempt" classname="com.aegis.app.domain.engine.AccessCycleTest" time="0.001"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>

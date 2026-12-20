@@ -1,27 +1,10 @@
 {
     "logs": [
         {
-            "outputFile": "com.aegis.app-mergeDebugResources-72:/values-kk/values-kk.xml",
+            "outputFile": "com.aegis.app-mergeDebugResources-71:/values-kk/values-kk.xml",
             "map": [
                 {
-                    "source": "C:\\Users\\risha\\.gradle\\caches\\8.13\\transforms\\53cbfe901f936cbef7f6b25579a0d1fc\\transformed\\credentials-1.2.0-rc01\\res\\values-kk\\values-kk.xml",
-                    "from": {
-                        "startLines": "2,3",
-                        "startColumns": "4,4",
-                        "startOffsets": "55,168",
-                        "endColumns": "112,116",
-                        "endOffsets": "163,280"
-                    },
-                    "to": {
-                        "startLines": "2,3",
-                        "startColumns": "4,4",
-                        "startOffsets": "105,218",
-                        "endColumns": "112,116",
-                        "endOffsets": "213,330"
-                    }
-                },
-                {
-                    "source": "C:\\Users\\risha\\.gradle\\caches\\8.13\\transforms\\26bdec6e0c719b6051f26953119c6cb0\\transformed\\play-services-base-18.1.0\\res\\values-kk\\values.xml",
+                    "source": "C:\\Users\\risha\\.gradle\\caches\\8.13\\transforms\\9d040b4ea5060cb32ea797a0d0a04a15\\transformed\\play-services-base-18.5.0\\res\\values-kk\\values.xml",
                     "from": {
                         "startLines": "4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20",
                         "startColumns": "0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0",
@@ -120,6 +103,23 @@
                         "startOffsets": "4332,4450,4568,4683,4799,4901,5002,5120,5258,5383,5508,5592,5695,5785,5882,5998,6122,6230,6372,6512,6644,6803,6926,7041,7160,7275,7366,7464,7587,7722,7826,7937,8043,8182,8327,8435,8535,8621,8714,8807,8915,9001,9085,9189,9278,9363,9464,9568,9665,9761,9848,9952,10051,10149,10286,10376,10487",
                         "endColumns": "117,117,114,115,101,100,117,137,124,124,83,102,89,96,115,123,107,141,139,131,158,122,114,118,114,90,97,122,134,103,110,105,138,144,107,99,85,92,92,107,85,83,103,88,84,100,103,96,95,86,103,98,97,136,89,110,100",
                         "endOffsets": "4445,4563,4678,4794,4896,4997,5115,5253,5378,5503,5587,5690,5780,5877,5993,6117,6225,6367,6507,6639,6798,6921,7036,7155,7270,7361,7459,7582,7717,7821,7932,8038,8177,8322,8430,8530,8616,8709,8802,8910,8996,9080,9184,9273,9358,9459,9563,9660,9756,9843,9947,10046,10144,10281,10371,10482,10583"
+                    }
+                },
+                {
+                    "source": "C:\\Users\\risha\\.gradle\\caches\\8.13\\transforms\\79936441138517cd8c26f703f9b24f95\\transformed\\credentials-1.3.0\\res\\values-kk\\values-kk.xml",
+                    "from": {
+                        "startLines": "2,3",
+                        "startColumns": "4,4",
+                        "startOffsets": "55,168",
+                        "endColumns": "112,116",
+                        "endOffsets": "163,280"
+                    },
+                    "to": {
+                        "startLines": "2,3",
+                        "startColumns": "4,4",
+                        "startOffsets": "105,218",
+                        "endColumns": "112,116",
+                        "endOffsets": "213,330"
                     }
                 },
                 {

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.aegis.app.test" >
+    package="com.ekagra.app.test" >
 
     <uses-sdk
         android:minSdkVersion="29"
@@ -10,8 +10,8 @@
         android:name="androidx.test.runner.AndroidJUnitRunner"
         android:functionalTest="false"
         android:handleProfiling="false"
-        android:label="Tests for com.aegis.app"
-        android:targetPackage="com.aegis.app" />
+        android:label="Tests for com.ekagra.app"
+        android:targetPackage="com.ekagra.app" />
 
     <uses-permission android:name="android.permission.REORDER_TASKS" />
 

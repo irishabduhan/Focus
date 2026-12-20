@@ -1,7 +1,7 @@
 {
     "logs": [
         {
-            "outputFile": "com.aegis.app-mergeDebugResources-72:/values-fa/values-fa.xml",
+            "outputFile": "com.aegis.app-mergeDebugResources-71:/values-fa/values-fa.xml",
             "map": [
                 {
                     "source": "C:\\Users\\risha\\.gradle\\caches\\8.13\\transforms\\6c25a6a3c4af40510f0f731f0cc735fc\\transformed\\core-1.15.0\\res\\values-fa\\values-fa.xml",
@@ -38,24 +38,7 @@
                     }
                 },
                 {
-                    "source": "C:\\Users\\risha\\.gradle\\caches\\8.13\\transforms\\53cbfe901f936cbef7f6b25579a0d1fc\\transformed\\credentials-1.2.0-rc01\\res\\values-fa\\values-fa.xml",
-                    "from": {
-                        "startLines": "2,3",
-                        "startColumns": "4,4",
-                        "startOffsets": "55,166",
-                        "endColumns": "110,113",
-                        "endOffsets": "161,275"
-                    },
-                    "to": {
-                        "startLines": "2,3",
-                        "startColumns": "4,4",
-                        "startOffsets": "105,216",
-                        "endColumns": "110,113",
-                        "endOffsets": "211,325"
-                    }
-                },
-                {
-                    "source": "C:\\Users\\risha\\.gradle\\caches\\8.13\\transforms\\26bdec6e0c719b6051f26953119c6cb0\\transformed\\play-services-base-18.1.0\\res\\values-fa\\values.xml",
+                    "source": "C:\\Users\\risha\\.gradle\\caches\\8.13\\transforms\\9d040b4ea5060cb32ea797a0d0a04a15\\transformed\\play-services-base-18.5.0\\res\\values-fa\\values.xml",
                     "from": {
                         "startLines": "4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20",
                         "startColumns": "0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0",
@@ -86,6 +69,23 @@
                         "startOffsets": "11464,11553",
                         "endColumns": "88,88",
                         "endOffsets": "11548,11637"
+                    }
+                },
+                {
+                    "source": "C:\\Users\\risha\\.gradle\\caches\\8.13\\transforms\\79936441138517cd8c26f703f9b24f95\\transformed\\credentials-1.3.0\\res\\values-fa\\values-fa.xml",
+                    "from": {
+                        "startLines": "2,3",
+                        "startColumns": "4,4",
+                        "startOffsets": "55,166",
+                        "endColumns": "110,113",
+                        "endOffsets": "161,275"
+                    },
+                    "to": {
+                        "startLines": "2,3",
+                        "startColumns": "4,4",
+                        "startOffsets": "105,216",
+                        "endColumns": "110,113",
+                        "endOffsets": "211,325"
                     }
                 },
                 {

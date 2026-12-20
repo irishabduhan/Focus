@@ -1,27 +1,10 @@
 {
     "logs": [
         {
-            "outputFile": "com.aegis.app-mergeDebugResources-72:/values-tl/values-tl.xml",
+            "outputFile": "com.aegis.app-mergeDebugResources-71:/values-tl/values-tl.xml",
             "map": [
                 {
-                    "source": "C:\\Users\\risha\\.gradle\\caches\\8.13\\transforms\\881c9a8c14db82fa604c9dbbb6e094ea\\transformed\\foundation-release\\res\\values-tl\\values-tl.xml",
-                    "from": {
-                        "startLines": "2,3",
-                        "startColumns": "4,4",
-                        "startOffsets": "55,141",
-                        "endColumns": "85,91",
-                        "endOffsets": "136,228"
-                    },
-                    "to": {
-                        "startLines": "109,110",
-                        "startColumns": "4,4",
-                        "startOffsets": "11967,12053",
-                        "endColumns": "85,91",
-                        "endOffsets": "12048,12140"
-                    }
-                },
-                {
-                    "source": "C:\\Users\\risha\\.gradle\\caches\\8.13\\transforms\\53cbfe901f936cbef7f6b25579a0d1fc\\transformed\\credentials-1.2.0-rc01\\res\\values-tl\\values-tl.xml",
+                    "source": "C:\\Users\\risha\\.gradle\\caches\\8.13\\transforms\\79936441138517cd8c26f703f9b24f95\\transformed\\credentials-1.3.0\\res\\values-tl\\values-tl.xml",
                     "from": {
                         "startLines": "2,3",
                         "startColumns": "4,4",
@@ -38,20 +21,20 @@
                     }
                 },
                 {
-                    "source": "C:\\Users\\risha\\.gradle\\caches\\8.13\\transforms\\26bdec6e0c719b6051f26953119c6cb0\\transformed\\play-services-base-18.1.0\\res\\values-tl\\values.xml",
+                    "source": "C:\\Users\\risha\\.gradle\\caches\\8.13\\transforms\\881c9a8c14db82fa604c9dbbb6e094ea\\transformed\\foundation-release\\res\\values-tl\\values-tl.xml",
                     "from": {
-                        "startLines": "4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20",
-                        "startColumns": "0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0",
-                        "startOffsets": "193,296,468,602,707,861,993,1111,1220,1395,1498,1672,1806,1964,2139,2203,2265",
-                        "endColumns": "102,171,133,104,153,131,117,108,174,102,173,133,157,174,63,61,76",
-                        "endOffsets": "295,467,601,706,860,992,1110,1219,1394,1497,1671,1805,1963,2138,2202,2264,2341"
+                        "startLines": "2,3",
+                        "startColumns": "4,4",
+                        "startOffsets": "55,141",
+                        "endColumns": "85,91",
+                        "endOffsets": "136,228"
                     },
                     "to": {
-                        "startLines": "13,14,15,16,17,18,19,20,22,23,24,25,26,27,28,29,30",
-                        "startColumns": "4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4",
-                        "startOffsets": "1250,1357,1533,1671,1780,1938,2074,2196,2454,2633,2740,2918,3056,3218,3397,3465,3531",
-                        "endColumns": "106,175,137,108,157,135,121,112,178,106,177,137,161,178,67,65,80",
-                        "endOffsets": "1352,1528,1666,1775,1933,2069,2191,2304,2628,2735,2913,3051,3213,3392,3460,3526,3607"
+                        "startLines": "109,110",
+                        "startColumns": "4,4",
+                        "startOffsets": "11967,12053",
+                        "endColumns": "85,91",
+                        "endOffsets": "12048,12140"
                     }
                 },
                 {
@@ -86,6 +69,23 @@
                         "startOffsets": "1065,1164,3715,3812,3914,4325,4407,10940,11032,11116,11203,11289,11360,11443,11520,11696,11774,11840",
                         "endColumns": "98,85,96,101,89,81,91,91,83,86,85,70,82,76,74,77,65,126",
                         "endOffsets": "1159,1245,3807,3909,3999,4402,4494,11027,11111,11198,11284,11355,11438,11515,11590,11769,11835,11962"
+                    }
+                },
+                {
+                    "source": "C:\\Users\\risha\\.gradle\\caches\\8.13\\transforms\\9d040b4ea5060cb32ea797a0d0a04a15\\transformed\\play-services-base-18.5.0\\res\\values-tl\\values.xml",
+                    "from": {
+                        "startLines": "4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20",
+                        "startColumns": "0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0",
+                        "startOffsets": "193,296,468,602,707,861,993,1111,1220,1395,1498,1672,1806,1964,2139,2203,2265",
+                        "endColumns": "102,171,133,104,153,131,117,108,174,102,173,133,157,174,63,61,76",
+                        "endOffsets": "295,467,601,706,860,992,1110,1219,1394,1497,1671,1805,1963,2138,2202,2264,2341"
+                    },
+                    "to": {
+                        "startLines": "13,14,15,16,17,18,19,20,22,23,24,25,26,27,28,29,30",
+                        "startColumns": "4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4",
+                        "startOffsets": "1250,1357,1533,1671,1780,1938,2074,2196,2454,2633,2740,2918,3056,3218,3397,3465,3531",
+                        "endColumns": "106,175,137,108,157,135,121,112,178,106,177,137,161,178,67,65,80",
+                        "endOffsets": "1352,1528,1666,1775,1933,2069,2191,2304,2628,2735,2913,3051,3213,3392,3460,3526,3607"
                     }
                 },
                 {

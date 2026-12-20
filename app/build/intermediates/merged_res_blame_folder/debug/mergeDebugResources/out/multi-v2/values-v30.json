@@ -1,7 +1,7 @@
 {
     "logs": [
         {
-            "outputFile": "com.aegis.app-mergeDebugResources-72:/values-v30/values-v30.xml",
+            "outputFile": "com.aegis.app-mergeDebugResources-71:/values-v30/values-v30.xml",
             "map": [
                 {
                     "source": "C:\\Users\\risha\\.gradle\\caches\\8.13\\transforms\\c8dfe4304b40192979d4b2d635c6f239\\transformed\\material3-release\\res\\values-v30\\values-v30.xml",

@@ -148,6 +148,16 @@ fun AegisApp() {
                             navController.popBackStack()
                         }
                     },
+                    onGoogleSignIn = { idToken ->
+                        viewModel.signInWithGoogleIdToken(idToken) {
+                            navController.popBackStack()
+                        }
+                    },
+                    onGoogleAccountInfo = { email, displayName, googleId ->
+                        viewModel.signInWithGoogleAccountInfo(email, displayName, googleId) {
+                            navController.popBackStack()
+                        }
+                    },
                     onCheckUserId = viewModel::checkUserId,
                     onNavigateBack = { navController.popBackStack() }
                 )

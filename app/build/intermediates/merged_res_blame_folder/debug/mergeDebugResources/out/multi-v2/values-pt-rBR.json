@@ -1,8 +1,25 @@
 {
     "logs": [
         {
-            "outputFile": "com.aegis.app-mergeDebugResources-72:/values-pt-rBR/values-pt-rBR.xml",
+            "outputFile": "com.aegis.app-mergeDebugResources-71:/values-pt-rBR/values-pt-rBR.xml",
             "map": [
+                {
+                    "source": "C:\\Users\\risha\\.gradle\\caches\\8.13\\transforms\\79936441138517cd8c26f703f9b24f95\\transformed\\credentials-1.3.0\\res\\values-pt-rBR\\values-pt-rBR.xml",
+                    "from": {
+                        "startLines": "2,3",
+                        "startColumns": "4,4",
+                        "startOffsets": "55,164",
+                        "endColumns": "108,121",
+                        "endOffsets": "159,281"
+                    },
+                    "to": {
+                        "startLines": "2,3",
+                        "startColumns": "4,4",
+                        "startOffsets": "105,214",
+                        "endColumns": "108,121",
+                        "endOffsets": "209,331"
+                    }
+                },
                 {
                     "source": "C:\\Users\\risha\\.gradle\\caches\\8.13\\transforms\\6c25a6a3c4af40510f0f731f0cc735fc\\transformed\\core-1.15.0\\res\\values-pt-rBR\\values-pt-rBR.xml",
                     "from": {
@@ -18,6 +35,23 @@
                         "startOffsets": "336,433,535,634,734,844,954,11326",
                         "endColumns": "96,101,98,99,109,109,119,100",
                         "endOffsets": "428,530,629,729,839,949,1069,11422"
+                    }
+                },
+                {
+                    "source": "C:\\Users\\risha\\.gradle\\caches\\8.13\\transforms\\9d040b4ea5060cb32ea797a0d0a04a15\\transformed\\play-services-base-18.5.0\\res\\values-pt-rBR\\values.xml",
+                    "from": {
+                        "startLines": "4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20",
+                        "startColumns": "0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0",
+                        "startOffsets": "197,298,442,565,669,832,958,1076,1177,1343,1447,1607,1733,1886,2039,2104,2166",
+                        "endColumns": "100,143,122,103,162,125,117,100,165,103,159,125,152,152,64,61,79",
+                        "endOffsets": "297,441,564,668,831,957,1075,1176,1342,1446,1606,1732,1885,2038,2103,2165,2245"
+                    },
+                    "to": {
+                        "startLines": "13,14,15,16,17,18,19,20,22,23,24,25,26,27,28,29,30",
+                        "startColumns": "4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4",
+                        "startOffsets": "1255,1360,1508,1635,1743,1910,2040,2162,2412,2582,2690,2854,2984,3141,3298,3367,3433",
+                        "endColumns": "104,147,126,107,166,129,121,104,169,107,163,129,156,156,68,65,83",
+                        "endOffsets": "1355,1503,1630,1738,1905,2035,2157,2262,2577,2685,2849,2979,3136,3293,3362,3428,3512"
                     }
                 },
                 {
@@ -72,23 +106,6 @@
                     }
                 },
                 {
-                    "source": "C:\\Users\\risha\\.gradle\\caches\\8.13\\transforms\\26bdec6e0c719b6051f26953119c6cb0\\transformed\\play-services-base-18.1.0\\res\\values-pt-rBR\\values.xml",
-                    "from": {
-                        "startLines": "4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20",
-                        "startColumns": "0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0",
-                        "startOffsets": "197,298,442,565,669,832,958,1076,1177,1343,1447,1607,1733,1886,2039,2104,2166",
-                        "endColumns": "100,143,122,103,162,125,117,100,165,103,159,125,152,152,64,61,79",
-                        "endOffsets": "297,441,564,668,831,957,1075,1176,1342,1446,1606,1732,1885,2038,2103,2165,2245"
-                    },
-                    "to": {
-                        "startLines": "13,14,15,16,17,18,19,20,22,23,24,25,26,27,28,29,30",
-                        "startColumns": "4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4",
-                        "startOffsets": "1255,1360,1508,1635,1743,1910,2040,2162,2412,2582,2690,2854,2984,3141,3298,3367,3433",
-                        "endColumns": "104,147,126,107,166,129,121,104,169,107,163,129,156,156,68,65,83",
-                        "endOffsets": "1355,1503,1630,1738,1905,2035,2157,2262,2577,2685,2849,2979,3136,3293,3362,3428,3512"
-                    }
-                },
-                {
                     "source": "C:\\Users\\risha\\.gradle\\caches\\8.13\\transforms\\73b4d5d123890cefe84c278e88e60d6b\\transformed\\browser-1.4.0\\res\\values-pt-rBR\\values-pt-rBR.xml",
                     "from": {
                         "startLines": "2,3,4,5",
@@ -103,23 +120,6 @@
                         "startOffsets": "3517,3914,4013,4125",
                         "endColumns": "114,98,111,105",
                         "endOffsets": "3627,4008,4120,4226"
-                    }
-                },
-                {
-                    "source": "C:\\Users\\risha\\.gradle\\caches\\8.13\\transforms\\53cbfe901f936cbef7f6b25579a0d1fc\\transformed\\credentials-1.2.0-rc01\\res\\values-pt-rBR\\values-pt-rBR.xml",
-                    "from": {
-                        "startLines": "2,3",
-                        "startColumns": "4,4",
-                        "startOffsets": "55,164",
-                        "endColumns": "108,121",
-                        "endOffsets": "159,281"
-                    },
-                    "to": {
-                        "startLines": "2,3",
-                        "startColumns": "4,4",
-                        "startOffsets": "105,214",
-                        "endColumns": "108,121",
-                        "endOffsets": "209,331"
                     }
                 },
                 {

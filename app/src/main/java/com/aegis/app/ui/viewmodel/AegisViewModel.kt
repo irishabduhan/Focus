@@ -191,6 +191,32 @@ class AegisViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun signInWithGoogleIdToken(idToken: String, onSuccess: () -> Unit) {
+        viewModelScope.launch {
+            val result = authRepo.signInWithGoogleIdToken(idToken)
+            result.onSuccess {
+                _currentUserProfile.value = it
+                _uiEvent.emit(UiEvent.Message("Welcome to Ekagra, @${it.publicUserId}!"))
+                onSuccess()
+            }.onFailure {
+                _uiEvent.emit(UiEvent.Error(it.message ?: "Google Sign-In failed"))
+            }
+        }
+    }
+
+    fun signInWithGoogleAccountInfo(email: String, displayName: String, googleId: String, onSuccess: () -> Unit) {
+        viewModelScope.launch {
+            val result = authRepo.signInWithGoogleAccountInfo(email, displayName, googleId)
+            result.onSuccess {
+                _currentUserProfile.value = it
+                _uiEvent.emit(UiEvent.Message("Welcome to Ekagra, @${it.publicUserId}!"))
+                onSuccess()
+            }.onFailure {
+                _uiEvent.emit(UiEvent.Error(it.message ?: "Google Sign-In failed"))
+            }
+        }
+    }
+
     fun signOut(onSuccess: () -> Unit) {
         authRepo.signOut()
         _currentUserProfile.value = null

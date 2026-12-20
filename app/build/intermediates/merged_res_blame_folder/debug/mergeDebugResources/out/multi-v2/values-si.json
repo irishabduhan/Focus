@@ -1,25 +1,8 @@
 {
     "logs": [
         {
-            "outputFile": "com.aegis.app-mergeDebugResources-72:/values-si/values-si.xml",
+            "outputFile": "com.aegis.app-mergeDebugResources-71:/values-si/values-si.xml",
             "map": [
-                {
-                    "source": "C:\\Users\\risha\\.gradle\\caches\\8.13\\transforms\\53cbfe901f936cbef7f6b25579a0d1fc\\transformed\\credentials-1.2.0-rc01\\res\\values-si\\values-si.xml",
-                    "from": {
-                        "startLines": "2,3",
-                        "startColumns": "4,4",
-                        "startOffsets": "55,165",
-                        "endColumns": "109,113",
-                        "endOffsets": "160,274"
-                    },
-                    "to": {
-                        "startLines": "2,3",
-                        "startColumns": "4,4",
-                        "startOffsets": "105,215",
-                        "endColumns": "109,113",
-                        "endOffsets": "210,324"
-                    }
-                },
                 {
                     "source": "C:\\Users\\risha\\.gradle\\caches\\8.13\\transforms\\49e24e50356f18806ae5b7b448a24f00\\transformed\\ui-release\\res\\values-si\\values-si.xml",
                     "from": {
@@ -35,6 +18,23 @@
                         "startOffsets": "1061,1150,3531,3630,3729,4139,4224,10476,10562,10642,10721,10803,10876,10951,11035,11217,11298,11365",
                         "endColumns": "88,82,98,98,81,84,90,85,79,78,81,72,74,83,80,80,66,117",
                         "endOffsets": "1145,1228,3625,3724,3806,4219,4310,10557,10637,10716,10798,10871,10946,11030,11111,11293,11360,11478"
+                    }
+                },
+                {
+                    "source": "C:\\Users\\risha\\.gradle\\caches\\8.13\\transforms\\9d040b4ea5060cb32ea797a0d0a04a15\\transformed\\play-services-base-18.5.0\\res\\values-si\\values.xml",
+                    "from": {
+                        "startLines": "4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20",
+                        "startColumns": "0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0",
+                        "startOffsets": "193,297,447,567,676,814,934,1046,1140,1287,1398,1550,1677,1817,1974,2043,2100",
+                        "endColumns": "103,149,119,108,137,119,111,93,146,110,151,126,139,156,68,56,75",
+                        "endOffsets": "296,446,566,675,813,933,1045,1139,1286,1397,1549,1676,1816,1973,2042,2099,2175"
+                    },
+                    "to": {
+                        "startLines": "13,14,15,16,17,18,19,20,22,23,24,25,26,27,28,29,30",
+                        "startColumns": "4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4",
+                        "startOffsets": "1233,1341,1495,1619,1732,1874,1998,2114,2351,2502,2617,2773,2904,3048,3209,3282,3343",
+                        "endColumns": "107,153,123,112,141,123,115,97,150,114,155,130,143,160,72,60,79",
+                        "endOffsets": "1336,1490,1614,1727,1869,1993,2109,2207,2497,2612,2768,2899,3043,3204,3277,3338,3418"
                     }
                 },
                 {
@@ -72,6 +72,23 @@
                     }
                 },
                 {
+                    "source": "C:\\Users\\risha\\.gradle\\caches\\8.13\\transforms\\79936441138517cd8c26f703f9b24f95\\transformed\\credentials-1.3.0\\res\\values-si\\values-si.xml",
+                    "from": {
+                        "startLines": "2,3",
+                        "startColumns": "4,4",
+                        "startOffsets": "55,165",
+                        "endColumns": "109,113",
+                        "endOffsets": "160,274"
+                    },
+                    "to": {
+                        "startLines": "2,3",
+                        "startColumns": "4,4",
+                        "startOffsets": "105,215",
+                        "endColumns": "109,113",
+                        "endOffsets": "210,324"
+                    }
+                },
+                {
                     "source": "C:\\Users\\risha\\.gradle\\caches\\8.13\\transforms\\2d1dcef7723c78837ca7f0a202716069\\transformed\\play-services-basement-18.4.0\\res\\values-si\\values.xml",
                     "from": {
                         "startLines": "4",
@@ -86,23 +103,6 @@
                         "startOffsets": "2212",
                         "endColumns": "138",
                         "endOffsets": "2346"
-                    }
-                },
-                {
-                    "source": "C:\\Users\\risha\\.gradle\\caches\\8.13\\transforms\\26bdec6e0c719b6051f26953119c6cb0\\transformed\\play-services-base-18.1.0\\res\\values-si\\values.xml",
-                    "from": {
-                        "startLines": "4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20",
-                        "startColumns": "0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0",
-                        "startOffsets": "193,297,447,567,676,814,934,1046,1140,1287,1398,1550,1677,1817,1974,2043,2100",
-                        "endColumns": "103,149,119,108,137,119,111,93,146,110,151,126,139,156,68,56,75",
-                        "endOffsets": "296,446,566,675,813,933,1045,1139,1286,1397,1549,1676,1816,1973,2042,2099,2175"
-                    },
-                    "to": {
-                        "startLines": "13,14,15,16,17,18,19,20,22,23,24,25,26,27,28,29,30",
-                        "startColumns": "4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4",
-                        "startOffsets": "1233,1341,1495,1619,1732,1874,1998,2114,2351,2502,2617,2773,2904,3048,3209,3282,3343",
-                        "endColumns": "107,153,123,112,141,123,115,97,150,114,155,130,143,160,72,60,79",
-                        "endOffsets": "1336,1490,1614,1727,1869,1993,2109,2207,2497,2612,2768,2899,3043,3204,3277,3338,3418"
                     }
                 },
                 {

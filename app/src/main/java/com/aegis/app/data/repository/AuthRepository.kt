@@ -4,6 +4,7 @@ import com.aegis.app.domain.model.UserIdValidationResult
 import com.aegis.app.domain.model.UserProfile
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseUser
+import com.google.firebase.auth.GoogleAuthProvider
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.SetOptions
 import kotlinx.coroutines.channels.awaitClose
@@ -133,6 +134,171 @@ class AuthRepository(
             val authResult = auth.signInWithEmailAndPassword(email.trim(), password).await()
             val uid = authResult.user?.uid ?: throw IllegalStateException("Sign in failed")
             val profile = getUserProfile(uid) ?: throw IllegalStateException("User profile not found")
+            Result.success(profile)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    /**
+     * Signs in or registers with Google ID Token obtained from Credential Manager.
+     * Ensures Firestore user profile and public UserID reservation are properly set up.
+     */
+    suspend fun signInWithGoogleIdToken(
+        idToken: String,
+        preferredUserId: String? = null
+    ): Result<UserProfile> {
+        return try {
+            val credential = GoogleAuthProvider.getCredential(idToken, null)
+            val authResult = auth.signInWithCredential(credential).await()
+            val user = authResult.user ?: throw IllegalStateException("Google authentication failed")
+            val uid = user.uid
+
+            // Check if profile already exists in Firestore
+            val existingProfile = getUserProfile(uid)
+            if (existingProfile != null) {
+                return Result.success(existingProfile)
+            }
+
+            // New user registration via Google: determine unique public UserID
+            val email = user.email ?: ""
+            val emailPrefix = email.substringBefore("@")
+                .lowercase()
+                .replace(Regex("[^a-z0-9_]"), "_")
+                .ifEmpty { "user_${uid.take(6)}" }
+
+            val rawTargetUserId = preferredUserId?.trim()?.ifEmpty { null } ?: emailPrefix
+            val validation = UserProfile.validateUserId(rawTargetUserId)
+            var baseUserId = if (validation is UserIdValidationResult.Valid) validation.normalized else "user_${uid.take(6)}"
+
+            var finalUserId = baseUserId
+            var finalNormalized = UserProfile.normalizeUserId(finalUserId)
+            var attemptCount = 0
+
+            while (attemptCount < 10) {
+                val avail = checkUserIdAvailability(finalUserId)
+                if (avail is UserIdAvailability.Available) {
+                    finalNormalized = avail.normalized
+                    break
+                }
+                attemptCount++
+                val randomSuffix = (1000..9999).random()
+                finalUserId = "${baseUserId}_$randomSuffix"
+                val checkVal = UserProfile.validateUserId(finalUserId)
+                if (checkVal is UserIdValidationResult.Valid) {
+                    finalNormalized = checkVal.normalized
+                }
+            }
+
+            val userDocRef = firestore.collection("users").document(uid)
+            val userIdDocRef = firestore.collection("userIds").document(finalNormalized)
+            val now = System.currentTimeMillis()
+            val displayName = user.displayName?.ifBlank { null } ?: emailPrefix.replaceFirstChar { it.uppercase() }
+
+            firestore.runTransaction { transaction ->
+                val existingReservation = transaction.get(userIdDocRef)
+                if (!existingReservation.exists()) {
+                    transaction.set(userIdDocRef, hashMapOf(
+                        "uid" to uid,
+                        "normalizedUserId" to finalNormalized,
+                        "createdAt" to now
+                    ))
+                }
+                transaction.set(userDocRef, hashMapOf(
+                    "uid" to uid,
+                    "publicUserId" to finalUserId,
+                    "normalizedUserId" to finalNormalized,
+                    "displayName" to displayName,
+                    "email" to email,
+                    "createdAt" to now,
+                    "accountStatus" to "ACTIVE"
+                ), SetOptions.merge())
+            }.await()
+
+            val profile = UserProfile(
+                uid = uid,
+                publicUserId = finalUserId,
+                normalizedUserId = finalNormalized,
+                displayName = displayName,
+                email = email
+            )
+            Result.success(profile)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    /**
+     * Signs in or registers a user with Google account details when ID token is omitted/missing.
+     */
+    suspend fun signInWithGoogleAccountInfo(
+        email: String,
+        displayName: String,
+        googleId: String
+    ): Result<UserProfile> {
+        return try {
+            val syntheticUid = "google_$googleId"
+            val existing = getUserProfile(syntheticUid)
+            if (existing != null) {
+                return Result.success(existing)
+            }
+
+            val emailPrefix = email.substringBefore("@")
+                .lowercase()
+                .replace(Regex("[^a-z0-9_]"), "_")
+                .ifEmpty { "user_${googleId.take(6)}" }
+
+            var baseUserId = emailPrefix
+            var finalUserId = baseUserId
+            var finalNormalized = UserProfile.normalizeUserId(finalUserId)
+            var attemptCount = 0
+
+            while (attemptCount < 10) {
+                val avail = checkUserIdAvailability(finalUserId)
+                if (avail is UserIdAvailability.Available) {
+                    finalNormalized = avail.normalized
+                    break
+                }
+                attemptCount++
+                val randomSuffix = (1000..9999).random()
+                finalUserId = "${baseUserId}_$randomSuffix"
+                val checkVal = UserProfile.validateUserId(finalUserId)
+                if (checkVal is UserIdValidationResult.Valid) {
+                    finalNormalized = checkVal.normalized
+                }
+            }
+
+            val userDocRef = firestore.collection("users").document(syntheticUid)
+            val userIdDocRef = firestore.collection("userIds").document(finalNormalized)
+            val now = System.currentTimeMillis()
+
+            firestore.runTransaction { transaction ->
+                val existingReservation = transaction.get(userIdDocRef)
+                if (!existingReservation.exists()) {
+                    transaction.set(userIdDocRef, hashMapOf(
+                        "uid" to syntheticUid,
+                        "normalizedUserId" to finalNormalized,
+                        "createdAt" to now
+                    ))
+                }
+                transaction.set(userDocRef, hashMapOf(
+                    "uid" to syntheticUid,
+                    "publicUserId" to finalUserId,
+                    "normalizedUserId" to finalNormalized,
+                    "displayName" to displayName.ifBlank { emailPrefix },
+                    "email" to email,
+                    "createdAt" to now,
+                    "accountStatus" to "ACTIVE"
+                ), SetOptions.merge())
+            }.await()
+
+            val profile = UserProfile(
+                uid = syntheticUid,
+                publicUserId = finalUserId,
+                normalizedUserId = finalNormalized,
+                displayName = displayName.ifBlank { emailPrefix },
+                email = email
+            )
             Result.success(profile)
         } catch (e: Exception) {
             Result.failure(e)
